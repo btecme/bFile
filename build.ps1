@@ -45,8 +45,11 @@ try {
         New-Item -ItemType File "$stage/.portable" | Out-Null
         Copy-Item LICENSE,THIRD-PARTY-NOTICES.md,README.md "$stage/"
         Copy-Item LICENSE "$stage/current/"
-        New-Item -ItemType Directory -Force "$stage/docs","$stage/crates/rf-ui/assets/icons" | Out-Null
+        New-Item -ItemType Directory -Force "$stage/docs","$stage/crates/rf-ui/assets/icons","$stage/crates/rf-win/src" | Out-Null
         Copy-Item "$PSScriptRoot/docs/UPSTREAM.md","$PSScriptRoot/docs/CLOUD-TEST-PLAN.md","$PSScriptRoot/docs/BFILE-AUDIT.md","$PSScriptRoot/docs/ASSET-RIGHTS.md","$PSScriptRoot/docs/DEPENDENCY-RIGHTS.md" "$stage/docs/"
+        # Preserve README-relative paths and the exact test sources from this checkout.
+        Copy-Item "$PSScriptRoot/docs/DECISIONS.md" "$stage/docs/"
+        Copy-Item "$PSScriptRoot/crates/rf-win/src/bfile_fastcopy_tests.rs","$PSScriptRoot/crates/rf-win/src/bfile_fileops_tests.rs" "$stage/crates/rf-win/src/"
         Copy-Item crates/rf-ui/assets/icons/LICENSE-LUCIDE "$stage/crates/rf-ui/assets/icons/"
         Copy-Item crates/rf-app/assets/fonts/*OFL.txt,crates/rf-app/assets/emoji/unicode-license.txt "$stage/"
         Copy-Item crates/rf-app/assets/fonts/InalSans-README.txt,"$PSScriptRoot/portable/asset-notices/GPUI-Kit-APACHE.txt" "$stage/"
@@ -61,6 +64,8 @@ try {
         try {
             $entries = $z.Entries.FullName
             foreach ($file in @($map.Values) + @('.portable','build.json','LICENSE','DEPENDENCIES.txt','THIRD-PARTY-NOTICES.md',
+                'README.md','docs/BFILE-AUDIT.md','docs/DECISIONS.md',
+                'crates/rf-win/src/bfile_fastcopy_tests.rs','crates/rf-win/src/bfile_fileops_tests.rs',
                 'GPUI-Kit-APACHE.txt','InalSans-OFL.txt','JetBrainsMono-OFL.txt','OFL.txt','InalSans-README.txt','unicode-license.txt',
                 'crates/rf-ui/assets/icons/LICENSE-LUCIDE','docs/ASSET-RIGHTS.md','docs/DEPENDENCY-RIGHTS.md')) {
                 if ($entries -cnotcontains $file) { throw "Missing: $file" }
