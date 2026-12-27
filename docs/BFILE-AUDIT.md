@@ -1,0 +1,447 @@
+# bFile versus Rusty Files 1.3.4 (Windows x64)
+
+Source comparison, not a Windows certification. The supported build is build.ps1.
+It stages the upstream workspace, not a second app. Raw Cargo artifacts still use
+upstream target names. The root launcher directly starts current/bFile.exe.
+No installer, Velopack Update.exe, automatic signing, ARM64 or Store package.
+The old reduced front end is not in this branch.
+
+## Feature comparison
+
+| Area | Portable edition |
+| --- | --- |
+| Window and browsing | Same GPUI rf-app, tabs, tear-off windows, dual panes, sessions, navigation, sidebar, bookmarks and folder views. |
+| File operations | Same Explorer engine and fast paths, copy/move, overwrite, cancellation, resume, undo/redo, bulk rename, recycle/permanent prompts and optional elevated helper. Added tests, not a replacement engine. |
+| Analysis and organization | Same folder sizes, disk usage, duplicates, tags, Git, Organizer, indexing, HyperSearch and quick search. |
+| Archives and conversion | Retain ZIP/7z/RAR/tar/ISO browsing, extraction, supported editing formats and media/document conversion. Archive scratch locations differ. |
+| Preview | Retain thumbnails, pane and Space/DirectLook preview engine. Companion and displayed name bFileLook; verify keyboard hooks beside installed upstream. |
+| Languages | Windows System default; upstream English fallback. English and Turkish source tables and 47 translated catalogs are processed together, including FNV key remapping. |
+| Appearance | Existing local themes, HyperGlass, custom keyboard shortcuts, HyperMouse, brightness, standalone Dock/HyperIsland code retained. Placeholder artwork. Store-hosted themes unavailable. |
+| Connectivity | Ferry remains opt-in with upstream wire identifiers, separate settings. Existing remote file access retained. No sync added. |
+| Shell | Explorer remains shell. No default handler/Win+E interception, Explorer catch, desktop overlay, taskbar hiding, tray/icon takeover, shell-key/switcher/volume interception or Open/Save replacement. Related pages and setup prompts hidden. Shell guard and dialog DLL still packaged, not registered. |
+| Add-ons | No store, catalog, acquisition, existing add-on activation via store, Hyperdrive, HyperDownload, torrents or add-on-provided tools such as HyperTask. Built-in alternatives retained. |
+| Help and updates | About links to bFile and credits upstream. No updater, upstream announcements, donation/review invitations or benchmark upload. Benchmark card/text remain; share links lead to the project, not hosted results. |
+| Portability | bFile.data beside current/, no implicit installed-profile import. Explicit benchmark overrides use BFILE_CONFIG_DIR. Scratch on another volume may affect temporary hard-linked virtual drops. This is not a sandbox. |
+
+## Runtime destinations and triggers
+
+Static inventory of application code; not a wire trace or OS allowlist.
+
+- Startup/restart: no bFile release polling. No updater, rclone, add-on host or
+  store manifest request intended. Inactive endpoints include api.github.com,
+  raw.githubusercontent.com, downloads.rclone.org, rclone.org, upstream GitHub
+  release assets, rustyfiles.com (including /api/r), upstream Discord, donation,
+  SourceForge and Store promotion. Check imported settings and background starts.
+- About, explicit clicks: https://github.com/btecme/bFile,
+  https://github.com/gelenmedya/rustyfiles (credit only), icons8.com.
+  Benchmark social buttons open twitter.com, wa.me, www.reddit.com and www.linkedin.com.
+- Quick search/open URL: www.google.com, www.bing.com, duckduckgo.com,
+  search.brave.com, yandex.com, github.com, docs.rs or user-defined destinations.
+  Network sign-in may open www.msftconnecttest.com/redirect.
+- Weather location/forecast: geocoding-api.open-meteo.com and api.open-meteo.com.
+  Configured calendar subscriptions may poll arbitrary HTTP(S) hosts. Restored
+  tabs, shortcuts and shell handlers can contact remote resources without a new click.
+- Ferry enabled: mDNS on the local network (224.0.0.251 / ff02::fb UDP 5353),
+  paired peers over QUIC. Stream helpers use loopback. FTP/SFTP, SSH agent,
+  SMB/UNC, mapped drives, Git, WSL, remote files, browsers, helpers, user
+  commands and provider integrations have dynamic destinations. Windows itself
+  may access network resources and write shell, reputation and cache data.
+- Build only: GitHub Actions, github.com (rf-gpui, filmcraft, font-kit and xim-rs),
+  crates.io index and static.crates.io, plus toolchain provisioning. No publishing.
+
+## Changed paths and reasons
+
+All paths below are relative to the repository root. See the generated
+`branding.json` for each additional staged-only transformation, not a source diff.
+<!-- inventory -->
+
+- `.github/CODEOWNERS` (+0/−5): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.github/FUNDING.yml` (+0/−2): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.github/ISSUE_TEMPLATE/bug_report.yml` (+0/−39): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.github/ISSUE_TEMPLATE/config.yml` (+0/−11): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.github/pull_request_template.md` (+0/−9): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.github/workflows/badges.yml` (+0/−41): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.github/workflows/cache.yml` (+0/−65): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.github/workflows/ci.yml` (+0/−114): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.github/workflows/fuzz.yml` (+0/−56): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.github/workflows/moderate.yml` (+0/−80): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.github/workflows/release.yml` (+0/−381): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.github/workflows/sign-test.yml` (+0/−85): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.github/workflows/virustotal.yml` (+0/−116): Remove upstream automation or upstream-only issue, ownership and funding routing.
+- `.gitignore` (+1/−0): Ignore stale local build cache when switching branches.
+- `README.md` (+8/−697): Credit upstream and describe supported portable build only.
+- `crates/rf-app/src/addons.rs` (+40/−0): Refuse catalog, acquisition, installation, discovery; add regression checks.
+- `crates/rf-app/src/addons_page.rs` (+6/−0): Block store entry, update checks and launch controls.
+- `crates/rf-app/src/archive_view.rs` (+2/−1): Use portable scratch for archive previews.
+- `crates/rf-app/src/background.rs` (+3/−0): Skip Windows integration recovery at startup.
+- `crates/rf-app/src/bench.rs` (+2/−1): Isolate benchmark working data.
+- `crates/rf-app/src/bench_view.rs` (+4/−36): Remove benchmark upload, distinguish project link.
+- `crates/rf-app/src/command_palette.rs` (+1/−1): Remove store command.
+- `crates/rf-app/src/dock/parts.rs` (+12/−2): Keep standalone Dock without shell parts.
+- `crates/rf-app/src/dock/start.rs` (+2/−1): Keep generated drag and launcher scratch portable.
+- `crates/rf-app/src/dock/start_drag.rs` (+2/−1): Keep generated drag and launcher scratch portable.
+- `crates/rf-app/src/dock_page.rs` (+1/−1): Hide takeover guidance.
+- `crates/rf-app/src/downloads_view.rs` (+2/−0): Gate add-on downloads view.
+- `crates/rf-app/src/folder_view.rs` (+10/−4): Hide cloud/download actions and use isolated scratch.
+- `crates/rf-app/src/hyperdownload.rs` (+10/−0): Block helper discovery, launch and connections.
+- `crates/rf-app/src/hyperdrive.rs` (+8/−0): Disable cloud initialization and access.
+- `crates/rf-app/src/hyperdrive/transfer/temp.rs` (+2/−1): Isolate dormant transfer scratch.
+- `crates/rf-app/src/installer.rs` (+47/−48): Stop Velopack, update feeds, first-run takeover and promotions.
+- `crates/rf-app/src/lib.rs` (+12/−3): Guard startup registration and dialog activation.
+- `crates/rf-app/src/ops.rs` (+2/−1): Use portable operation scratch.
+- `crates/rf-app/src/picker.rs` (+3/−2): Isolate picker scratch.
+- `crates/rf-app/src/preview_trace.rs` (+2/−1): Keep optional diagnostics portable.
+- `crates/rf-app/src/settings.rs` (+10/−6): Apply portable persistence and disable add-on preferences.
+- `crates/rf-app/src/settings_nav.rs` (+6/−2): Remove unavailable subpages from navigation and search.
+- `crates/rf-app/src/settings_transfer.rs` (+2/−0): Enforce isolation on imported settings.
+- `crates/rf-app/src/settings_view.rs` (+16/−87): Rework About and hide store, integration and update controls.
+- `crates/rf-app/src/shell/cover.rs` (+3/−0): Prevent desktop takeover.
+- `crates/rf-app/src/shell/keylayer.rs` (+1/−1): Do not intercept Win+E.
+- `crates/rf-app/src/shell/taskbar_hide.rs` (+5/−0): Leave Windows taskbar alone.
+- `crates/rf-app/src/suggest.rs` (+12/−0): Remove unsafe Quick setup suggestions and upstream invitations.
+- `crates/rf-app/src/themes_market.rs` (+2/−0): Suppress online theme catalog.
+- `crates/rf-app/src/whats_new.rs` (+18/−4): Suppress automatic release pitches and excluded add-on cards.
+- `crates/rf-app/src/workspace.rs` (+2/−0): Handle restored disabled pages safely.
+- `crates/rf-archive/src/edit.rs` (+2/−1): Stage directory creation beside edited archive.
+- `crates/rf-launcher/src/main.rs` (+4/−15): Start current executable directly, not Update.exe.
+- `crates/rf-linux/src/lib.rs` (+3/−0): Match platform gate for shared code.
+- `crates/rf-settings/src/lib.rs` (+69/−22): Isolate settings and scratch; normalize shell flags on load; test defaults and import.
+- `crates/rf-settings/src/merge.rs` (+4/−1): Test ordinary concurrent changes and policy filtering after load.
+- `crates/rf-win/src/bfile_fastcopy_tests.rs` (+139/−0): New tests of real copy and rename engine, locks, cancel, disk full and long paths.
+- `crates/rf-win/src/bfile_fileops_tests.rs` (+128/−0): New oversize, refusal, cancellation and attended deletion tests.
+- `crates/rf-win/src/default_fm.rs` (+15/−0): Refuse folder and archive registration changes.
+- `crates/rf-win/src/dialog_reg.rs` (+3/−0): Prevent dialog handler changes.
+- `crates/rf-win/src/fastcopy.rs` (+10/−0): Include test module and test-only disk-full hook.
+- `crates/rf-win/src/fileops.rs` (+8/−0): Include test module and test-only capacity override.
+- `crates/rf-win/src/handover.rs` (+2/−1): Keep process handover files portable.
+- `crates/rf-win/src/lib.rs` (+3/−0): Define Windows takeover gate.
+- `crates/rf-win/src/portable.rs` (+30/−155): Resolve adjacent storage, never import installed data or fall back to AppData.
+- `crates/rf-win/src/remote.rs` (+2/−1): Use portable remote scratch.
+- `crates/rf-win/src/shell_switch.rs` (+6/−0): Prevent replacement shell activation.
+- `crates/rf-win/src/single_instance.rs` (+2/−1): Key instance groups on isolated storage.
+- `crates/rf-win/src/thumbs.rs` (+2/−1): Keep thumbnail workspace portable.
+- `crates/rf-win/src/vfiles.rs` (+2/−1): Route virtual file staging to portable storage.
+
+New infrastructure: build.ps1 and .github/workflows/portable.yml drive packaging.
+portable/ contains the identity, artwork, stage script, offline cloud guard, license
+collector, stable base marker and read-only release diff tool. docs/UPSTREAM.md
+and docs/CLOUD-TEST-PLAN.md describe the manual gates.
+
+### Staged-only files
+
+The following upstream inputs change **only in the temporary build directory**.
+They remain unmodified by branding in Git. Action namespaces, settings schema
+and Ferry wire identifiers are intentionally not product display strings.
+
+**runtime literals / PE resources** (246)
+
+- `crates/rf-app/build.rs`
+- `crates/rf-app/examples/bench_cli.rs`
+- `crates/rf-app/examples/thumb_probe/main.rs`
+- `crates/rf-app/rustyfiles.rc`
+- `crates/rf-app/src/addons.rs`
+- `crates/rf-app/src/addons_page.rs`
+- `crates/rf-app/src/address_cmd.rs`
+- `crates/rf-app/src/admin_helper.rs`
+- `crates/rf-app/src/archive_view.rs`
+- `crates/rf-app/src/background.rs`
+- `crates/rf-app/src/bench.rs`
+- `crates/rf-app/src/bench_view.rs`
+- `crates/rf-app/src/bookmarks_bar.rs`
+- `crates/rf-app/src/command_palette.rs`
+- `crates/rf-app/src/convert_audio.rs`
+- `crates/rf-app/src/convert_cli.rs`
+- `crates/rf-app/src/cursor_blur.rs`
+- `crates/rf-app/src/desktop_page.rs`
+- `crates/rf-app/src/dock/actions.rs`
+- `crates/rf-app/src/dock/cal_feed.rs`
+- `crates/rf-app/src/dock/control.rs`
+- `crates/rf-app/src/dock/control_centre.rs`
+- `crates/rf-app/src/dock/eject_view.rs`
+- `crates/rf-app/src/dock/hover_preview.rs`
+- `crates/rf-app/src/dock/hyperisland/open.rs`
+- `crates/rf-app/src/dock/own_pins.rs`
+- `crates/rf-app/src/dock/parts.rs`
+- `crates/rf-app/src/dock/right.rs`
+- `crates/rf-app/src/dock/start.rs`
+- `crates/rf-app/src/dock/start_drag.rs`
+- `crates/rf-app/src/dock/start_pane.rs`
+- `crates/rf-app/src/dock/sys_menu.rs`
+- `crates/rf-app/src/dock/tray_source.rs`
+- `crates/rf-app/src/dock_page.rs`
+- `crates/rf-app/src/donate.rs`
+- `crates/rf-app/src/emoji_panel/view/clipboard.rs`
+- `crates/rf-app/src/fast_start.rs`
+- `crates/rf-app/src/ferry.rs`
+- `crates/rf-app/src/folder_view.rs`
+- `crates/rf-app/src/ftp_ask.rs`
+- `crates/rf-app/src/glass.rs`
+- `crates/rf-app/src/hyperdownload.rs`
+- `crates/rf-app/src/hyperdrive/transfer/temp.rs`
+- `crates/rf-app/src/i18n_en.rs`
+- `crates/rf-app/src/icon_theme.rs`
+- `crates/rf-app/src/installer.rs`
+- `crates/rf-app/src/last_window.rs`
+- `crates/rf-app/src/layouts.rs`
+- `crates/rf-app/src/lib.rs`
+- `crates/rf-app/src/linux_stubs.rs`
+- `crates/rf-app/src/logfile.rs`
+- `crates/rf-app/src/look/app.rs`
+- `crates/rf-app/src/look/config.rs`
+- `crates/rf-app/src/look/ipc.rs`
+- `crates/rf-app/src/look/mod.rs`
+- `crates/rf-app/src/look/trace.rs`
+- `crates/rf-app/src/look/viewers/archive.rs`
+- `crates/rf-app/src/look/viewers/markdown.rs`
+- `crates/rf-app/src/look/viewers/pdf.rs`
+- `crates/rf-app/src/look/viewers/rd_video.rs`
+- `crates/rf-app/src/look/viewers/video.rs`
+- `crates/rf-app/src/notices.rs`
+- `crates/rf-app/src/open_rules_page.rs`
+- `crates/rf-app/src/ops.rs`
+- `crates/rf-app/src/organizer/auto.rs`
+- `crates/rf-app/src/organizer/mod.rs`
+- `crates/rf-app/src/picker.rs`
+- `crates/rf-app/src/places.rs`
+- `crates/rf-app/src/preview_trace.rs`
+- `crates/rf-app/src/properties_view.rs`
+- `crates/rf-app/src/quick_jump.rs`
+- `crates/rf-app/src/quick_search.rs`
+- `crates/rf-app/src/run_names.rs`
+- `crates/rf-app/src/settings.rs`
+- `crates/rf-app/src/settings_nav.rs`
+- `crates/rf-app/src/settings_related.rs`
+- `crates/rf-app/src/settings_view.rs`
+- `crates/rf-app/src/sftp_ask.rs`
+- `crates/rf-app/src/shell/cover.rs`
+- `crates/rf-app/src/shell/desktop/args.rs`
+- `crates/rf-app/src/shell/desktop/menus.rs`
+- `crates/rf-app/src/shell/desktop/mod.rs`
+- `crates/rf-app/src/shell/desktop/open.rs`
+- `crates/rf-app/src/shell/desktop/source.rs`
+- `crates/rf-app/src/shell/keylayer.rs`
+- `crates/rf-app/src/shell/live.rs`
+- `crates/rf-app/src/shell/lost_guard.rs`
+- `crates/rf-app/src/shell/startup.rs`
+- `crates/rf-app/src/shell/switcher/view.rs`
+- `crates/rf-app/src/shell/taskbar_hide.rs`
+- `crates/rf-app/src/shell/trayhost.rs`
+- `crates/rf-app/src/snip/mod.rs`
+- `crates/rf-app/src/state_api.rs`
+- `crates/rf-app/src/status_center.rs`
+- `crates/rf-app/src/suggest.rs`
+- `crates/rf-app/src/taskbar_preview.rs`
+- `crates/rf-app/src/theme_bundle.rs`
+- `crates/rf-app/src/themes_market.rs`
+- `crates/rf-app/src/thumb_cache.rs`
+- `crates/rf-app/src/ui_stall.rs`
+- `crates/rf-app/src/update_splash.rs`
+- `crates/rf-app/src/video_thumb.rs`
+- `crates/rf-app/src/video_thumb_helper.rs`
+- `crates/rf-app/src/whats_new.rs`
+- `crates/rf-app/src/workspace.rs`
+- `crates/rf-archive/examples/extract_vs.rs`
+- `crates/rf-archive/src/own.rs`
+- `crates/rf-convert/src/doc_write.rs`
+- `crates/rf-convert/src/pdf.rs`
+- `crates/rf-convert/src/table.rs`
+- `crates/rf-core/src/addrcmd.rs`
+- `crates/rf-core/src/history.rs`
+- `crates/rf-core/src/organize/plan.rs`
+- `crates/rf-core/src/organize/safety.rs`
+- `crates/rf-dialog/build.rs`
+- `crates/rf-dialog/examples/print_pdf.rs`
+- `crates/rf-dialog/examples/probe.rs`
+- `crates/rf-dialog/src/ipc.rs`
+- `crates/rf-dialog/src/lib.rs`
+- `crates/rf-dialog/src/proto.rs`
+- `crates/rf-elevate/build.rs`
+- `crates/rf-elevate/src/lib.rs`
+- `crates/rf-elevate/src/win.rs`
+- `crates/rf-glass/src/crossproc.rs`
+- `crates/rf-glass/src/engine.rs`
+- `crates/rf-glass/src/rest.rs`
+- `crates/rf-glass/src/reveal.rs`
+- `crates/rf-glass/src/wgc.rs`
+- `crates/rf-launcher/build.rs`
+- `crates/rf-launcher/src/directlook.rs`
+- `crates/rf-launcher/src/main.rs`
+- `crates/rf-launcher/src/open.rs`
+- `crates/rf-linux/src/gvfs.rs`
+- `crates/rf-linux/src/lib.rs`
+- `crates/rf-linux/src/platform.rs`
+- `crates/rf-linux/src/stubs.rs`
+- `crates/rf-linux/src/thumbnails.rs`
+- `crates/rf-mac/src/lib.rs`
+- `crates/rf-mac/src/updates.rs`
+- `crates/rf-settings/src/lib.rs`
+- `crates/rf-settings/src/merge.rs`
+- `crates/rf-shellguard/build.rs`
+- `crates/rf-shellguard/src/dryrun.rs`
+- `crates/rf-shellguard/src/main.rs`
+- `crates/rf-shellguard/src/messages.rs`
+- `crates/rf-shellguard/src/paths.rs`
+- `crates/rf-shellguard/src/runner_tests.rs`
+- `crates/rf-shellguard/src/tbctl.rs`
+- `crates/rf-shellguard/src/tbmodel.rs`
+- `crates/rf-shellguard/src/win/procs.rs`
+- `crates/rf-shellguard/src/win/session.rs`
+- `crates/rf-shellguard/tests/dryrun_proof.rs`
+- `crates/rf-win/examples/copy_bench.rs`
+- `crates/rf-win/examples/dock_cost.rs`
+- `crates/rf-win/examples/dock_say.rs`
+- `crates/rf-win/examples/dockmenu_probe.rs`
+- `crates/rf-win/examples/dragimage_probe.rs`
+- `crates/rf-win/examples/handover_probe.rs`
+- `crates/rf-win/examples/open_handover_probe.rs`
+- `crates/rf-win/examples/popup_frame_probe.rs`
+- `crates/rf-win/examples/recycle_bench.rs`
+- `crates/rf-win/examples/search_vs.rs`
+- `crates/rf-win/examples/shell_gaps_probe.rs`
+- `crates/rf-win/examples/versions.rs`
+- `crates/rf-win/examples/window_leak.rs`
+- `crates/rf-win/src/activate.rs`
+- `crates/rf-win/src/app_icon.rs`
+- `crates/rf-win/src/bench.rs`
+- `crates/rf-win/src/cliphist/listener.rs`
+- `crates/rf-win/src/ctxmenu.rs`
+- `crates/rf-win/src/cursor_blur.rs`
+- `crates/rf-win/src/default_fm.rs`
+- `crates/rf-win/src/default_fm_undo.rs`
+- `crates/rf-win/src/desktop/cornerpatch.rs`
+- `crates/rf-win/src/desktop/cover.rs`
+- `crates/rf-win/src/desktop/explorer_icons.rs`
+- `crates/rf-win/src/dialog_reg.rs`
+- `crates/rf-win/src/dialogs.rs`
+- `crates/rf-win/src/dnd.rs`
+- `crates/rf-win/src/dock/attention.rs`
+- `crates/rf-win/src/dock/band_backdrop.rs`
+- `crates/rf-win/src/dock/corners.rs`
+- `crates/rf-win/src/dock/gaps.rs`
+- `crates/rf-win/src/dock/hyperisland/pipe.rs`
+- `crates/rf-win/src/dock/iconload.rs`
+- `crates/rf-win/src/dock/identity.rs`
+- `crates/rf-win/src/dock/layout.rs`
+- `crates/rf-win/src/dock/ownpins.rs`
+- `crates/rf-win/src/dock/pins.rs`
+- `crates/rf-win/src/dock/system.rs`
+- `crates/rf-win/src/everything.rs`
+- `crates/rf-win/src/explorer_catch.rs`
+- `crates/rf-win/src/fileactions.rs`
+- `crates/rf-win/src/folder_procs.rs`
+- `crates/rf-win/src/ftp.rs`
+- `crates/rf-win/src/git.rs`
+- `crates/rf-win/src/git_program.rs`
+- `crates/rf-win/src/handover.rs`
+- `crates/rf-win/src/helper.rs`
+- `crates/rf-win/src/holders.rs`
+- `crates/rf-win/src/hotkey.rs`
+- `crates/rf-win/src/internet_shortcut.rs`
+- `crates/rf-win/src/lockers.rs`
+- `crates/rf-win/src/look/hook.rs`
+- `crates/rf-win/src/look/pdf.rs`
+- `crates/rf-win/src/neighbours.rs`
+- `crates/rf-win/src/ownfolder.rs`
+- `crates/rf-win/src/package.rs`
+- `crates/rf-win/src/pkgverbs.rs`
+- `crates/rf-win/src/portable.rs`
+- `crates/rf-win/src/preview_host.rs`
+- `crates/rf-win/src/remote.rs`
+- `crates/rf-win/src/removal.rs`
+- `crates/rf-win/src/runcmd.rs`
+- `crates/rf-win/src/settingscat.rs`
+- `crates/rf-win/src/shell.rs`
+- `crates/rf-win/src/shell_switch.rs`
+- `crates/rf-win/src/shell_window.rs`
+- `crates/rf-win/src/shellhost/appcmd.rs`
+- `crates/rf-win/src/shellhost/input_panel.rs`
+- `crates/rf-win/src/shellhost/minimized.rs`
+- `crates/rf-win/src/shellhost/mode.rs`
+- `crates/rf-win/src/shellhost/probe.rs`
+- `crates/rf-win/src/shellhost/ready.rs`
+- `crates/rf-win/src/shellhost/shellhook.rs`
+- `crates/rf-win/src/single_instance.rs`
+- `crates/rf-win/src/snip/clip.rs`
+- `crates/rf-win/src/sound.rs`
+- `crates/rf-win/src/sta.rs`
+- `crates/rf-win/src/startup/gate.rs`
+- `crates/rf-win/src/startup/system.rs`
+- `crates/rf-win/src/statepipe.rs`
+- `crates/rf-win/src/switcher/source.rs`
+- `crates/rf-win/src/syncroots.rs`
+- `crates/rf-win/src/taskbar_autohide.rs`
+- `crates/rf-win/src/taskbar_hide.rs`
+- `crates/rf-win/src/thumbs.rs`
+- `crates/rf-win/src/toast_post.rs`
+- `crates/rf-win/src/toasts/mod.rs`
+- `crates/rf-win/src/tray.rs`
+- `crates/rf-win/src/trayhost/relay.rs`
+- `crates/rf-win/src/trayhost/win.rs`
+- `crates/rf-win/src/vfiles.rs`
+- `crates/rf-win/src/weather.rs`
+- `crates/rf-win/src/window.rs`
+- `crates/rf-win/src/winkey/remote.rs`
+
+**translated branding / FNV keys** (48)
+
+- `crates/rf-app/locales/_source.json`
+- `crates/rf-app/locales/af.json`
+- `crates/rf-app/locales/ar.json`
+- `crates/rf-app/locales/be-BY.json`
+- `crates/rf-app/locales/bg.json`
+- `crates/rf-app/locales/ca.json`
+- `crates/rf-app/locales/cs-CZ.json`
+- `crates/rf-app/locales/da.json`
+- `crates/rf-app/locales/de-DE.json`
+- `crates/rf-app/locales/el.json`
+- `crates/rf-app/locales/en-GB.json`
+- `crates/rf-app/locales/es-419.json`
+- `crates/rf-app/locales/es-ES.json`
+- `crates/rf-app/locales/fa-IR.json`
+- `crates/rf-app/locales/fi-FI.json`
+- `crates/rf-app/locales/fil-PH.json`
+- `crates/rf-app/locales/fr-FR.json`
+- `crates/rf-app/locales/he-IL.json`
+- `crates/rf-app/locales/hi-IN.json`
+- `crates/rf-app/locales/hr-HR.json`
+- `crates/rf-app/locales/hu-HU.json`
+- `crates/rf-app/locales/hy-AM.json`
+- `crates/rf-app/locales/id-ID.json`
+- `crates/rf-app/locales/it-IT.json`
+- `crates/rf-app/locales/ja-JP.json`
+- `crates/rf-app/locales/ka.json`
+- `crates/rf-app/locales/km-KH.json`
+- `crates/rf-app/locales/ko-KR.json`
+- `crates/rf-app/locales/lt-LT.json`
+- `crates/rf-app/locales/lv-LV.json`
+- `crates/rf-app/locales/ms-MY.json`
+- `crates/rf-app/locales/nb-NO.json`
+- `crates/rf-app/locales/nl-NL.json`
+- `crates/rf-app/locales/pl-PL.json`
+- `crates/rf-app/locales/pt-BR.json`
+- `crates/rf-app/locales/pt-PT.json`
+- `crates/rf-app/locales/ro-RO.json`
+- `crates/rf-app/locales/ru-RU.json`
+- `crates/rf-app/locales/sk-SK.json`
+- `crates/rf-app/locales/sq-AL.json`
+- `crates/rf-app/locales/sr-Cyrl.json`
+- `crates/rf-app/locales/sv-SE.json`
+- `crates/rf-app/locales/ta.json`
+- `crates/rf-app/locales/th-TH.json`
+- `crates/rf-app/locales/uk-UA.json`
+- `crates/rf-app/locales/vi.json`
+- `crates/rf-app/locales/zh-Hans.json`
+- `crates/rf-app/locales/zh-Hant.json`
+
+**placeholder artwork** (10)
+
+- `crates/rf-app/assets/directlook-small.svg`
+- `crates/rf-app/assets/directlook.ico`
+- `crates/rf-app/assets/directlook.svg`
+- `crates/rf-app/assets/rustyfiles-small.svg`
+- `crates/rf-app/assets/rustyfiles-wordmark.svg`
+- `crates/rf-app/assets/rustyfiles.ico`
+- `crates/rf-app/assets/rustyfiles.png`
+- `crates/rf-app/assets/rustyfiles.svg`
+- `crates/rf-app/assets/splash.gif`
+- `crates/rf-app/assets/splash.webp`
