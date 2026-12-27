@@ -63,7 +63,7 @@ every dynamic error, macro expansion or Windows UI path: inspect those on a VM.
 
 Source review, not a Windows observation. English UI language does not force US regional settings.
 
-- **File-list dates and times:** Application mode is the default. It shows relative ages for the past seven days. Older and future timestamps use the Windows user’s short date and time without seconds. System mode uses that Windows format even for recent files. A typical US display is `11/17/2026 9:30 AM`; custom short dates and 24-hour time should follow Windows. Universal mode uses `YYYY-MM-DD HH:MM`. If Windows formatting fails, the local fallback is `DD.MM.YYYY HH:MM`. This is not a universal clock policy: Dock calendar event times use 24-hour `HH:MM`.
+- **File-list dates and times:** Application mode is the default. It shows relative ages for the past seven days. Older and future timestamps use the Windows user’s short date and time without seconds. System mode uses that Windows format even for recent files. A typical US display is `11/17/2026 9:30 AM`; custom short dates and 24-hour time should follow Windows. Universal mode uses `YYYY-MM-DD HH:MM`. If Windows formatting fails, the local fallback is `DD.MM.YYYY HH:MM`. The Dock calendar also reads Windows short time and AM/PM labels when opened. Check a timed event and an all-day event after changing the Windows clock format and reopening the panel.
 - **File sizes:** bFile formats these itself, not through Windows regional settings. The English default uses powers of 1,024, KB/MB/GB labels and a decimal point (1,536 bytes → `1.50 KB`). Users can choose decimal units (1,000) or binary IEC labels (KiB/MiB/GiB).
 - **Evidence:** `crates/rf-settings/src/lib.rs` defaults, `crates/rf-app/src/settings.rs` format hooks, `crates/rf-win/src/datefmt.rs` Windows calls, `crates/rf-core/src/format.rs` thresholds and rounding, and `crates/rf-app/src/dock/cal_view.rs`. On Windows, compare recent and eight-day-old fixtures in all three modes, switch US 12/24-hour and custom short-date preferences, then check 1,000, 1,024 and 1,536 bytes in each unit mode.
 
@@ -104,6 +104,7 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-app/src/bench.rs` (+2/−1): Isolate benchmark working data.
 - `crates/rf-app/src/bench_view.rs` (+4/−36): Remove benchmark upload, distinguish project link.
 - `crates/rf-app/src/command_palette.rs` (+1/−1): Remove store command.
+- `crates/rf-app/src/dock/cal_view.rs` (+25/−2): Apply Windows short time and AM/PM labels to timed agenda entries; regression test.
 - `crates/rf-app/src/dock/parts.rs` (+12/−2): Keep standalone Dock without shell parts.
 - `crates/rf-app/src/dock/start.rs` (+2/−1): Keep generated drag and launcher scratch portable.
 - `crates/rf-app/src/dock/start_drag.rs` (+2/−1): Keep generated drag and launcher scratch portable.

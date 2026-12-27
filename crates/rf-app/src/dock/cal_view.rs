@@ -141,6 +141,7 @@ pub struct CalView {
     labels: calendar::LocalizedLabels,
     /// The user's time pattern with seconds, and the AM / PM words, read when the panel opens.
     pattern: String,
+    short_pattern: String,
     am: String,
     pm: String,
     /// The seconds' ticker; it exists only while the panel is open.
@@ -166,6 +167,7 @@ impl CalView {
             first_dow: 0,
             labels: calendar::LocalizedLabels::default(),
             pattern: "HH:mm:ss".into(),
+            short_pattern: "HH:mm".into(),
             am: "AM".into(),
             pm: "PM".into(),
             _tick: None,
@@ -188,6 +190,7 @@ impl CalView {
         self.labels = calendar::LocalizedLabels::default();
         self.pattern = calendar::long_time_pattern();
         let f = clock::system_formats();
+        self.short_pattern = f.time;
         self.am = f.am;
         self.pm = f.pm;
         self.start_ticker(cx);
@@ -445,13 +448,16 @@ impl CalView {
             col = col.child(div().h(px(AGENDA_LINE_H)).flex().items_center().text_color(secondary).child(t!("Etkinlik yok")));
         }
         for o in day.iter().take(AGENDA_LINES) {
-            let when = o.time.map_or_else(|| t!("Tüm gün").to_string(), |t| t.format("%H:%M").to_string());
+            let when = o.time.map_or_else(|| t!("Tüm gün").to_string(), |t| {
+                use chrono::Timelike;
+                agenda_time(t.hour() as u8, t.minute() as u8, &self.short_pattern, &self.am, &self.pm)
+            });
             col = col.child(
                 h_flex()
                     .h(px(AGENDA_LINE_H))
                     .gap_2()
                     .min_w_0()
-                    .child(div().w(px(52.)).flex_shrink_0().text_color(secondary).child(when))
+                    .child(div().min_w(px(52.)).flex_shrink_0().whitespace_nowrap().text_color(secondary).child(when))
                     .child(div().flex_1().min_w_0().overflow_hidden().text_ellipsis().whitespace_nowrap().child(o.summary.clone()))
                     .when(!o.location.is_empty(), |d| {
                         d.child(div().max_w(px(90.)).flex_shrink_0().overflow_hidden().text_ellipsis().whitespace_nowrap().text_color(secondary).child(o.location.clone()))
@@ -574,11 +580,28 @@ impl Render for CalView {
     }
 }
 
+// bFile: the agenda follows Windows short time, not the ticking clock's long pattern.
+fn agenda_time(hour: u8, minute: u8, pattern: &str, am: &str, pm: &str) -> String {
+    // Short time has no date components.
+    let t = clock::ClockTime { year: 2000, month: 1, day: 1, hour, minute, second: 0, millisecond: 0 };
+    clock::format_pattern(pattern, &t, am, pm)
+}
+
 #[cfg(test)]
 mod tests {
     // (not `use super::*`: that would bring GPUI's own `test` attribute in and take the place of the built-in one)
     use super::{CalModel, calendar_lang, height, ms_to_next_second};
     use rf_win::dock::calendar::{CalendarLocale, Date, Key};
+
+    #[test]
+    fn bfile_agenda_time_follows_windows_short_time() {
+        use super::agenda_time;
+        assert_eq!(agenda_time(0, 5, "h:mm tt", "AM", "PM"), "12:05 AM");
+        assert_eq!(agenda_time(12, 0, "h:mm tt", "AM", "PM"), "12:00 PM");
+        assert_eq!(agenda_time(14, 5, "h:mm tt", "AM", "PM"), "2:05 PM");
+        assert_eq!(agenda_time(14, 5, "HH:mm", "AM", "PM"), "14:05");
+        assert_eq!(agenda_time(14, 5, "tt hh.mm", "a.m.", "p.m."), "p.m. 02.05");
+    }
 
     fn d(y: i32, m: u8, day: u8) -> Date {
         Date::new(y, m, day).unwrap()
