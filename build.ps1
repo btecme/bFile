@@ -45,9 +45,10 @@ try {
         Copy-Item LICENSE,THIRD-PARTY-NOTICES.md,README.md "$stage/"
         Copy-Item LICENSE "$stage/current/"
         New-Item -ItemType Directory -Force "$stage/docs","$stage/crates/rf-ui/assets/icons" | Out-Null
-        Copy-Item "$PSScriptRoot/docs/UPSTREAM.md","$PSScriptRoot/docs/CLOUD-TEST-PLAN.md","$PSScriptRoot/docs/BFILE-AUDIT.md" "$stage/docs/"
+        Copy-Item "$PSScriptRoot/docs/UPSTREAM.md","$PSScriptRoot/docs/CLOUD-TEST-PLAN.md","$PSScriptRoot/docs/BFILE-AUDIT.md","$PSScriptRoot/docs/ASSET-RIGHTS.md","$PSScriptRoot/docs/DEPENDENCY-RIGHTS.md" "$stage/docs/"
         Copy-Item crates/rf-ui/assets/icons/LICENSE-LUCIDE "$stage/crates/rf-ui/assets/icons/"
         Copy-Item crates/rf-app/assets/fonts/*OFL.txt,crates/rf-app/assets/emoji/unicode-license.txt "$stage/"
+        Copy-Item crates/rf-app/assets/fonts/InalSans-README.txt,"$PSScriptRoot/portable/asset-notices/GPUI-Kit-APACHE.txt" "$stage/"
         python "$PSScriptRoot/portable/notices.py" "$stage/DEPENDENCIES.txt"
         $record = [ordered]@{product=$name; publisher=$brand.PUBLISHER; commit=$rev; upstream=(Get-Content "$PSScriptRoot/portable/base.txt" -Raw).Trim(); target=$target; rustc=(rustc -V); cargo=(cargo -V); timeUtc=[DateTime]::UtcNow.ToString('o'); lockSha256=(Get-FileHash Cargo.lock).Hash; binaries=$hashes; tests='selected noninteractive gates only'; signed=$false}
         $record | ConvertTo-Json -Depth 4 | Set-Content "$stage/build.json"
@@ -58,7 +59,9 @@ try {
         $z = [IO.Compression.ZipFile]::OpenRead($tmp)
         try {
             $entries = $z.Entries.FullName
-            foreach ($file in @($map.Values) + @('.portable','build.json','LICENSE','DEPENDENCIES.txt','THIRD-PARTY-NOTICES.md')) {
+            foreach ($file in @($map.Values) + @('.portable','build.json','LICENSE','DEPENDENCIES.txt','THIRD-PARTY-NOTICES.md',
+                'GPUI-Kit-APACHE.txt','InalSans-OFL.txt','OFL.txt','InalSans-README.txt','unicode-license.txt',
+                'crates/rf-ui/assets/icons/LICENSE-LUCIDE','docs/ASSET-RIGHTS.md','docs/DEPENDENCY-RIGHTS.md')) {
                 if ($entries -cnotcontains $file) { throw "Missing: $file" }
             }
             if ($entries -match '(?i)(^|/)(Update|rclone|rustyfiles|directlook)\.exe$') { throw 'Unexpected binary' }

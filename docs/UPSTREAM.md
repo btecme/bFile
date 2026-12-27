@@ -39,6 +39,8 @@ Never merge or publish unattended. See [the feature and network audit](BFILE-AUD
    layout and SHA256. Compare extracted file hashes to build.json. Review
    DEPENDENCIES.txt including every REVIEW entry against source licenses. The
    upstream notices do not alone establish license completeness for distribution.
+   Follow docs/DEPENDENCY-RIGHTS.md and docs/ASSET-RIGHTS.md. Recheck all
+   version pins and resolve rights holds before public distribution.
 
 ## Disposable Windows desktop gates
 
