@@ -9,7 +9,9 @@ Source/staging audit, not a legal opinion or release clearance. No Windows execu
 
 ### Replaced artwork
 
-`portable/stage.py` replaces all ten app artwork entries: rustyfiles.ico→folder.ico; directlook.ico→look.ico; rustyfiles-small.svg and rustyfiles.svg→folder.svg; rustyfiles-wordmark.svg→wordmark.svg; rustyfiles.png→folder.png; directlook.svg and directlook-small.svg→look.svg; splash.webp and splash.gif→same portable filenames. Consequently, an upstream logo's rights cannot simply be assumed to describe the replacement. Portable SVGs inspected are path-only geometry, with no external images/fonts. They contain no attribution or author declaration. Creation history, ownership assignment and conversion provenance for raster/ICO/splash derivatives were not independently established. Obtain owner confirmation/source history for all portable artwork; if that cannot establish rights, replace with documented owned/licensed artwork before publication. Do not claim MIT automatically clears artwork from unknown sources.
+The bFile Commander mark, bFileLook magnifier and bFile wordmark are b-tec's own artwork. The bolt is the outline from b-tec's site icon, maintained once in `crates/rf-ui/assets/btec-bolt.svg`. Run `python portable/draw.py` with Pillow 10.2 to reproduce the SVG masters, PNGs, ICOs, wordmark and static substitutes for the dormant updater assets. No external fonts or image links are used in the SVGs.
+
+The portable stage maps the two ICOs to the main and Look Windows resources (IDs 1 and 2), their full and simplified SVGs to the corresponding marks, and the bFile PNG and wordmark to the main artwork. Each ICO contains individually drawn 16, 24, 32, 48, 64 and 256 pixel frames; 32 and below use simplified geometry. The About wordmark embeds the main mark and the README links to the packaged PNG. No startup splash is enabled.
 
 `brand.rs:11–24` embeds replaced wordmark/small mark plus three brand fonts. PE RC/build resources embed the replaced ICOs. Trace compiled resource bytes against these staged replacements before shipment.
 
@@ -59,15 +61,18 @@ Also require the Longbridge notice, InalSans-README.txt and both rights ledgers 
 
 These identify reviewed inputs, not proof of ownership. All glyph filenames can be enumerated with `find crates/rf-ui/assets/icons -name '*.svg'`; aggregate below hashes sorted filename + content hash lines.
 
-- `portable/folder.ico` — `dfd2a0f419c2271328cdd9583cd4613b92983fea9369f60d5b990a73551a4b0c`
-- `portable/folder.png` — `22ac802f084b115fb5c1916cc6dc07f4f9f5ff3ef6408913ca07d09a9565c4b0`
-- `portable/folder.svg` — `c355e1f60527329c17759624b9351cb4e0c8160765be926f06e146cf471cbf07`
-- `portable/look.ico` — `4ddf9a5d0107c5d206fc2fabddd1ec443c8ede8a449e690d7a95311372c22d78`
-- `portable/look.png` — `4f93916ac4ced16e681fff2b16da065683766033abb54c7dd5b99e8828ea8e29`
-- `portable/look.svg` — `2b5a81c254149e4666ff93722912c2e5135e86d1025f7b20d02d2319ed1bdad2`
-- `portable/splash.gif` — `17e1e69d3b00482171368a4a5f36ca6aa79ed720e23dbc89fe980621271e5bca`
-- `portable/splash.webp` — `2711cc63425e3aeab433980e206aac54cb3fc6f39ab9f39329beb5176cc90ffb`
-- `portable/wordmark.svg` — `6b2ed6338f22aaad913c50e8580b358d6c75438fc5efa97986a3cda61f7f4229`
+- `portable/bfile-small.svg` — `3edde2713d20902d78c2a5de207f70da49860c2bda2c9346830bea01e9a8b2f6`
+- `portable/bfile.ico` — `c4ee48a19ef89d02f1f0f79071346a5e8fcb0a1a5d5a1ae8cc92f3d1f2d4b433`
+- `portable/bfile.png` — `4b0eed93580ce33916cbff52c93174f8aece2426b037ce5fd4aa4af8634a076f`
+- `portable/bfile.svg` — `33f00e42b949ef968687fcfc58ac8f1279117cb97748e8ff9bda4654bbd47609`
+- `portable/look-small.svg` — `3dd997d0fffdc2fbb6841a26c9dd47377a3842a81f264d66400fb741ea9dd60f`
+- `portable/look.ico` — `41bc69073de7cb709421d9dda009319288967217c3bb7888507253b5d1a078aa`
+- `portable/look.png` — `cc9de79e2f2381a0f2b5819797a501a9eedc7043a6437b50ffe8d2b22833ac3f`
+- `portable/look.svg` — `5bab7a9e4af015ace7c03d5c85b18dbcccf0db7bedbce06829849f3335c1911b`
+- `portable/splash.gif` — `1149935da6275795f0c3770e2a9417331c9ba0a1b989f0e1978e796bead4c4eb`
+- `portable/splash.webp` — `2c2c940193d8fbf486bfb527c3c8958d70507a4c62b29f1f63c257c415281b50`
+- `portable/wordmark.svg` — `01a30a8206200463afa4ed51377e8b106bcf9a191852a54436c7284b7abf8056`
+- `crates/rf-ui/assets/btec-bolt.svg` — `608bc964d278ab9f8e800e30ed1feb2ccea590021d5aa5d4d9ef17f575ad744d`
 - `crates/rf-app/assets/fonts/BricolageGrotesque-Regular.otf` — `b6c80e9ac7da7ec5b0c34758b359dc027272861cd9438f689884d4d76a8cd66d`
 - `crates/rf-app/assets/fonts/BricolageGrotesque96pt-SemiBold.otf` — `354796814dd88cb2ba4d24fd9fd80514d4af70795aeb029f1eed17da60f51796`
 - `crates/rf-app/assets/fonts/Doto-Black.ttf` — `7afad84adc091028799e85378aa5115903d8099f3774e2cf062accddf46e4185`

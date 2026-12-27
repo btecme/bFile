@@ -71,7 +71,7 @@ copied into or overwritten by this mode.
 | Archives and conversion | Retain ZIP/7z/RAR/tar/ISO browsing, extraction, supported editing formats and media/document conversion. Archive scratch locations differ. |
 | Preview | Retain thumbnails, pane and Space/DirectLook preview engine. Companion and displayed name bFileLook; verify keyboard hooks beside installed upstream. |
 | Languages | English only, including fresh profiles and imports. The language selector is removed. Non-English catalogs are available to upstream unit tests only; source catalogs stay untouched. System controls, input methods, filenames and third-party text retain their own language. |
-| Appearance | Existing local themes, HyperGlass, custom keyboard shortcuts, HyperMouse, brightness, standalone Dock/HyperIsland code retained. Placeholder artwork. Store-hosted themes unavailable. |
+| Appearance | Existing local themes, HyperGlass, custom keyboard shortcuts, HyperMouse, brightness, standalone Dock/HyperIsland code retained. b-tec Commander and magnifier artwork. Store-hosted themes unavailable. |
 | Connectivity | Ferry remains opt-in with upstream wire identifiers, separate settings. Existing remote file access retained. No sync added. |
 | Shell | Explorer remains shell. No default handler/Win+E interception, Explorer catch, desktop overlay, taskbar hiding, tray/icon takeover, shell-key/switcher/volume interception or Open/Save replacement. Related pages and setup prompts hidden. Shell guard and dialog DLL still packaged, not registered. |
 | Add-ons | No store, catalog, acquisition, existing add-on activation via store, Hyperdrive, HyperDownload, torrents or add-on-provided tools such as HyperTask. Built-in alternatives retained. |
@@ -483,7 +483,7 @@ and Ferry wire identifiers are intentionally not product display strings.
 - `crates/rf-win/src/window.rs`
 - `crates/rf-win/src/winkey/remote.rs`
 
-**placeholder artwork** (10)
+**b-tec artwork** (10)
 
 - `crates/rf-app/assets/directlook-small.svg`
 - `crates/rf-app/assets/directlook.ico`

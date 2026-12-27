@@ -1,4 +1,4 @@
-# bFile
+# <img src="portable/bfile.png" width="64" height="64" alt=""> bFile
 
 **Based on [Rusty Files](https://github.com/gelenmedya/rustyfiles) v1.3.4 by Özer Güzel (gelenmedya).** bFile exists because of that work, and we are grateful for it. This independent b-tec project is not endorsed by upstream.
 

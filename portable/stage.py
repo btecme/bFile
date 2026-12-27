@@ -167,14 +167,14 @@ def stage():
     verify(dest, lexer, legacy, brand)
     for old, new in {
         "rustyfiles.ico": brand["ICON"], "directlook.ico": brand["LOOK_ICON"],
-        "rustyfiles-small.svg": brand["MARK"], "rustyfiles.svg": brand["MARK"],
-        "rustyfiles-wordmark.svg": brand["WORDMARK"], "rustyfiles.png": "folder.png",
-        "directlook.svg": "look.svg", "directlook-small.svg": "look.svg",
+        "rustyfiles-small.svg": brand["SMALL_MARK"], "rustyfiles.svg": brand["MARK"],
+        "rustyfiles-wordmark.svg": brand["WORDMARK"], "rustyfiles.png": brand["PNG"],
+        "directlook.svg": brand["LOOK_MARK"], "directlook-small.svg": brand["LOOK_SMALL"],
         "splash.webp": "splash.webp", "splash.gif": "splash.gif",
     }.items():
         path = app / "assets" / old
         shutil.copyfile(HERE / new, path)
-        changed[path.relative_to(dest).as_posix()] = "placeholder artwork"
+        changed[path.relative_to(dest).as_posix()] = "b-tec artwork"
     # Fail on missing hooks even if a later upstream change still compiles.
     for rel, checks in {
         "rf-app/src/actions.rs": ["rustyfiles::{action}"],
