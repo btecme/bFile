@@ -1,0 +1,707 @@
+{
+  "accesskit 0.25.2": {
+    "license": "MIT OR Apache-2.0",
+    "crate_sha256": "4e883d1d28c5fd5568c79ed2d2bd48d9f2fd3945c8974ed0f53690ceddb051be",
+    "revision": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+    "repository": "https://github.com/AccessKit/accesskit",
+    "texts": [
+      {
+        "path": "LICENSE-APACHE",
+        "file": "accesskit-LICENSE-APACHE.txt",
+        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+      },
+      {
+        "path": "LICENSE-MIT",
+        "file": "accesskit-LICENSE-MIT.txt",
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      },
+      {
+        "path": "LICENSE.chromium",
+        "file": "accesskit-LICENSE.chromium.txt",
+        "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308"
+      }
+    ],
+    "subdir": "accesskit",
+    "source_headers": {
+      "Copyright 2023 The AccessKit Authors. All rights reserved.": "src/geometry.rs",
+      "Copyright 2018 The kurbo Authors.": "src/geometry.rs",
+      "Copyright 2021 The AccessKit Authors. All rights reserved.": "src/lib.rs",
+      "Copyright 2018 The Chromium Authors. All rights reserved.": "src/lib.rs"
+    }
+  },
+  "accesskit_consumer 0.39.3": {
+    "license": "MIT OR Apache-2.0",
+    "crate_sha256": "d3c24cf7f7bebc256ccf27aa3a1e41a3bac8c3ceb8f6a6a61ec987f9f0fca43d",
+    "revision": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8",
+    "repository": "https://github.com/AccessKit/accesskit",
+    "texts": [
+      {
+        "path": "LICENSE-APACHE",
+        "file": "accesskit-LICENSE-APACHE.txt",
+        "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+      },
+      {
+        "path": "LICENSE-MIT",
+        "file": "accesskit-LICENSE-MIT.txt",
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      },
+      {
+        "path": "LICENSE.chromium",
+        "file": "accesskit-LICENSE.chromium.txt",
+        "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308"
+      }
+    ],
+    "subdir": "accesskit_consumer",
+    "source_headers": {
+      "Copyright 2023 The AccessKit Authors. All rights reserved.": "src/filters.rs",
+      "Copyright 2021 The AccessKit Authors. All rights reserved.": "src/iterators.rs",
+      "Copyright 2018 The Chromium Authors. All rights reserved.": "src/iterators.rs",
+      "Copyright 2021 The Chromium Authors. All rights reserved.": "src/node.rs",
+      "Copyright 2022 The AccessKit Authors. All rights reserved.": "src/text.rs"
+    }
+  },
+  "alloc-stdlib 0.2.4": {
+    "license": "BSD-3-Clause",
+    "crate_sha256": "0e76a019e91224d279006ff972f1e984179a6e9feb050adba6ce8274aef23195",
+    "revision": "ae42d22078b98549e987d2f03d12df7b984fde47",
+    "repository": "https://github.com/dropbox/rust-alloc-no-stdlib",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "alloc-stdlib-LICENSE.txt",
+        "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae"
+      }
+    ],
+    "subdir": "alloc-stdlib"
+  },
+  "asn1-rs-impl 0.2.0": {
+    "license": "MIT/Apache-2.0",
+    "crate_sha256": "7b18050c2cd6fe86c3a76584ef5e0baf286d038cda203eb6223df2cc413565f7",
+    "revision": "a20e5f7319c896737ad0f2557037817b91ad854f",
+    "repository": "https://github.com/rusticata/asn1-rs",
+    "texts": [
+      {
+        "path": "LICENSE-APACHE",
+        "file": "asn1-rs-impl-LICENSE-APACHE.txt",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+      },
+      {
+        "path": "LICENSE-MIT",
+        "file": "asn1-rs-impl-LICENSE-MIT.txt",
+        "sha256": "a5c61b93b6ee1d104af9920cf020ff3c7efe818e31fe562c72261847a728f513"
+      }
+    ],
+    "subdir": "impl"
+  },
+  "crc-catalog 2.5.0": {
+    "license": "MIT OR Apache-2.0",
+    "crate_sha256": "217698eaf96b4a3f0bc4f3662aaa55bdf913cd54d7204591faa790070c6d0853",
+    "revision": "ed4ad631f22b05055c21a3a4127eb7cf6d75bb62",
+    "repository": "https://github.com/akhilles/crc-catalog",
+    "texts": [
+      {
+        "path": "LICENSES/Apache-2.0.txt",
+        "file": "crc-catalog-LICENSES_Apache-2.0.txt",
+        "sha256": "d3cdb764b98283ee7c3a3cea8d374e2a2957322374378d1f3263f4d512741fc3"
+      },
+      {
+        "path": "LICENSES/MIT.txt",
+        "file": "crc-catalog-LICENSES_MIT.txt",
+        "sha256": "5ef8fcfb6cccec8fcae043c834099a60c8b7406408db576e026d2b7e67dc5cf5"
+      }
+    ]
+  },
+  "delegate 0.13.5": {
+    "license": "MIT OR Apache-2.0",
+    "crate_sha256": "780eb241654bf097afb00fc5f054a09b687dad862e485fdcf8399bb056565370",
+    "revision": "b129d4cbf4cc499eff7743365dcb0fe5d8d2e820",
+    "repository": "https://github.com/kobzol/rust-delegate",
+    "texts": [
+      {
+        "path": "LICENSE-APACHE",
+        "file": "delegate-LICENSE-APACHE.txt",
+        "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+      },
+      {
+        "path": "LICENSE-MIT",
+        "file": "delegate-LICENSE-MIT.txt",
+        "sha256": "be7ee8aa49dc586023669a0c600a0536fce6a9f61264a53a67cdd842564ed899"
+      }
+    ]
+  },
+  "encodify 1.0.3": {
+    "license": "Apache-2.0 OR MIT",
+    "crate_sha256": "ab7f638cb35e10aa08efd439d11ddcbeef7d52dd987c4956a6ff2cc1061020f3",
+    "revision": "41a0f765a7e258bd7c100e045897e5b74aa488d6",
+    "repository": "https://github.com/stalwartlabs/encodify",
+    "texts": [
+      {
+        "path": "LICENSES/Apache-2.0.txt",
+        "file": "asn1-rs-impl-LICENSE-APACHE.txt",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+      },
+      {
+        "path": "LICENSES/MIT.txt",
+        "file": "accesskit-LICENSE-MIT.txt",
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      }
+    ],
+    "source_headers": {
+      "SPDX-FileCopyrightText: 2026 Stalwart Labs LLC <hello@stalw.art>": "src/base32/alphabet.rs"
+    }
+  },
+  "hashify 0.3.2": {
+    "license": "Apache-2.0 OR MIT",
+    "crate_sha256": "04a037b1848eada162d6534c206770180e6bfc0eaa97292250c3e7179d8b1f73",
+    "revision": "b6f1ab99609d4514c86df8d19f2c2a25ea3f67bb",
+    "repository": "https://github.com/stalwartlabs/hashify",
+    "texts": [
+      {
+        "path": "LICENSES/Apache-2.0.txt",
+        "file": "asn1-rs-impl-LICENSE-APACHE.txt",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+      },
+      {
+        "path": "LICENSES/MIT.txt",
+        "file": "accesskit-LICENSE-MIT.txt",
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      }
+    ],
+    "source_headers": {
+      "SPDX-FileCopyrightText: 2025 Stalwart Labs LLC <hello@stalw.art>": "src/lib.rs"
+    }
+  },
+  "jxl-image-rs-integration 0.8.0": {
+    "license": "BSD-3-Clause",
+    "crate_sha256": "040122e58dac2a6ac1ef70ba8630f35461870c5e7f94d62d7db27f09f96bbe97",
+    "revision": "72ac5b7ce9d9bc1a55b615b4db3fcb8e91ef8ee8",
+    "repository": "https://github.com/libjxl/jxl-rs",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "jxl-image-rs-integration-LICENSE.txt",
+        "sha256": "8405932022a556380c2d8c272eff154a923feb197233f348ce5f7334fb0a5ede"
+      }
+    ],
+    "subdir": "jxl-image-rs-integration",
+    "source_headers": {
+      "Copyright (c) the JPEG XL Project Authors. All rights reserved.": "src/lib.rs"
+    }
+  },
+  "lofty 0.26.0": {
+    "license": "MIT OR Apache-2.0",
+    "crate_sha256": "2250c05c4266e8c4cae84aa40a4cb278d6b87f9929e2eefea18277a66115fb95",
+    "revision": "bdd04c1ee9e89ed1972a8eb9bf6320746748f896",
+    "repository": "https://github.com/Serial-ATA/lofty-rs",
+    "texts": [
+      {
+        "path": "LICENSE-APACHE",
+        "file": "lofty-LICENSE-APACHE.txt",
+        "sha256": "33ee463a651c2dd0417e68e97d97c811c7bb19280c2116bff9906fe8d2718551"
+      },
+      {
+        "path": "LICENSE-MIT",
+        "file": "lofty-LICENSE-MIT.txt",
+        "sha256": "0884e92e74c08412d08bb7cbd121e3c09cbf2ae357972440b06f81b3305b0176"
+      }
+    ],
+    "subdir": "lofty"
+  },
+  "lofty_attr 0.14.0": {
+    "license": "MIT OR Apache-2.0",
+    "crate_sha256": "17297e92bad0040ec2bea62ee1ff7059ff9fdbaf29adbae5a3e402274bc163e6",
+    "revision": "2e7481b7d6fcea998e69be8e8d27ed9fab4910a9",
+    "repository": "https://github.com/Serial-ATA/lofty-rs",
+    "texts": [
+      {
+        "path": "LICENSE-APACHE",
+        "file": "lofty-LICENSE-APACHE.txt",
+        "sha256": "33ee463a651c2dd0417e68e97d97c811c7bb19280c2116bff9906fe8d2718551"
+      },
+      {
+        "path": "LICENSE-MIT",
+        "file": "lofty-LICENSE-MIT.txt",
+        "sha256": "0884e92e74c08412d08bb7cbd121e3c09cbf2ae357972440b06f81b3305b0176"
+      }
+    ],
+    "subdir": "lofty_attr"
+  },
+  "lyon_geom 1.0.20": {
+    "license": "MIT OR Apache-2.0",
+    "crate_sha256": "d82dd26aa4dc0b5b70b9115de59824842bcb43cf4a28e1b1e6d0ad148c93f93e",
+    "revision": "db98d26a1a90076a7a894262dcb51117eef643c8",
+    "repository": "https://github.com/nical/lyon",
+    "texts": [
+      {
+        "path": "LICENSE-APACHE",
+        "file": "lyon_geom-LICENSE-APACHE.txt",
+        "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06"
+      },
+      {
+        "path": "LICENSE-MIT",
+        "file": "lyon_geom-LICENSE-MIT.txt",
+        "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+      }
+    ],
+    "subdir": "crates/geom"
+  },
+  "lyon_path 1.0.19": {
+    "license": "MIT OR Apache-2.0",
+    "crate_sha256": "5c463f9c428b7fc5ec885dcd39ce4aa61e29111d0e33483f6f98c74e89d8621e",
+    "revision": "56219c95c658d4f39de7b190d98e57d5773ba241",
+    "repository": "https://github.com/nical/lyon",
+    "texts": [
+      {
+        "path": "LICENSE-APACHE",
+        "file": "lyon_geom-LICENSE-APACHE.txt",
+        "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06"
+      },
+      {
+        "path": "LICENSE-MIT",
+        "file": "lyon_geom-LICENSE-MIT.txt",
+        "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+      }
+    ],
+    "subdir": "crates/path"
+  },
+  "mail-parser 1.0.4": {
+    "license": "Apache-2.0 OR MIT",
+    "crate_sha256": "d8327f86a65209fd5f54006de983f5ee116135a85e6e529442c069adc098ae21",
+    "revision": "e296401e8a91aabf96e8689e3ff9e5eec44d376a",
+    "repository": "https://github.com/stalwartlabs/mail-parser",
+    "texts": [
+      {
+        "path": "LICENSES/Apache-2.0.txt",
+        "file": "asn1-rs-impl-LICENSE-APACHE.txt",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+      },
+      {
+        "path": "LICENSES/MIT.txt",
+        "file": "accesskit-LICENSE-MIT.txt",
+        "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+      }
+    ],
+    "source_headers": {
+      "SPDX-FileCopyrightText: 2020 Stalwart Labs LLC <hello@stalw.art>": "src/datetime.rs"
+    }
+  },
+  "ogg_pager 0.8.0": {
+    "license": "MIT OR Apache-2.0",
+    "crate_sha256": "166611b491f939446e64c6be930843a31eb8e6798204ec3e9f57e084c18e7446",
+    "revision": "0c9c8222fb78d870b3b7068645197cc16c63560d",
+    "repository": "https://github.com/Serial-ATA/lofty-rs",
+    "texts": [
+      {
+        "path": "LICENSE-APACHE",
+        "file": "lofty-LICENSE-APACHE.txt",
+        "sha256": "33ee463a651c2dd0417e68e97d97c811c7bb19280c2116bff9906fe8d2718551"
+      },
+      {
+        "path": "LICENSE-MIT",
+        "file": "lofty-LICENSE-MIT.txt",
+        "sha256": "0884e92e74c08412d08bb7cbd121e3c09cbf2ae357972440b06f81b3305b0176"
+      }
+    ],
+    "subdir": "ogg_pager"
+  },
+  "pageant 0.2.5": {
+    "license": "Apache-2.0",
+    "crate_sha256": "e0bc922d9aa8cfcf598de27b3c6122cb2eeda9d6fe71527a22ebcb7f633540ff",
+    "revision": "183a22e8f8f490fa09b6eb7bd044ef99d8c4414f",
+    "repository": "https://github.com/warp-tech/russh",
+    "texts": [
+      {
+        "path": "LICENSE.txt",
+        "file": "pageant-LICENSE.txt",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    ],
+    "subdir": "pageant"
+  },
+  "plist 1.10.5": {
+    "license": "MIT",
+    "crate_sha256": "cb7a42747bbcc4374e6922a15040dccacf720e4ce48a77e668f7116b9aa19a0a",
+    "revision": "b98a163129bbbbb428baf635fd5868fa9e3e6080",
+    "repository": "https://github.com/ebarnard/rust-plist",
+    "texts": [
+      {
+        "path": "LICENCE",
+        "file": "plist-LICENCE.txt",
+        "sha256": "5b0ae40d1a35f7ae6591a28e44771240e6a88cb03a66c9189a45b9681639b466"
+      }
+    ]
+  },
+  "profiling 1.0.18": {
+    "license": "MIT OR Apache-2.0",
+    "crate_sha256": "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5",
+    "revision": "8271551172eb6fa4cba47369aedd93790c623df9",
+    "repository": "https://github.com/aclysma/profiling",
+    "texts": [
+      {
+        "path": "LICENSE-APACHE",
+        "file": "profiling-LICENSE-APACHE.txt",
+        "sha256": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551"
+      },
+      {
+        "path": "LICENSE-MIT",
+        "file": "profiling-LICENSE-MIT.txt",
+        "sha256": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333"
+      }
+    ],
+    "subdir": "profiling"
+  },
+  "profiling-procmacros 1.0.18": {
+    "license": "MIT OR Apache-2.0",
+    "crate_sha256": "4488a4a36b9a4ba6b9334a32a39971f77c1436ec82c38707bce707699cc3bbcb",
+    "revision": "8271551172eb6fa4cba47369aedd93790c623df9",
+    "repository": "https://github.com/aclysma/profiling",
+    "texts": [
+      {
+        "path": "LICENSE-APACHE",
+        "file": "profiling-LICENSE-APACHE.txt",
+        "sha256": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551"
+      },
+      {
+        "path": "LICENSE-MIT",
+        "file": "profiling-LICENSE-MIT.txt",
+        "sha256": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333"
+      }
+    ],
+    "subdir": "profiling-procmacros"
+  },
+  "russh 0.66.1": {
+    "license": "Apache-2.0",
+    "crate_sha256": "05a1adeb032888903134d04e957178e8a961aa1978d9d964133712097e339563",
+    "revision": "047b5ae8b3dfa49fa1d5dd4d01bf32c5aef8c57d",
+    "repository": "https://github.com/warp-tech/russh",
+    "texts": [
+      {
+        "path": "LICENSE.txt",
+        "file": "pageant-LICENSE.txt",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    ],
+    "subdir": "russh",
+    "source_headers": {
+      "Copyright 2016 Pierre-Étienne Meunier": "src/auth.rs"
+    }
+  },
+  "russh-cryptovec 0.66.0": {
+    "license": "Apache-2.0",
+    "crate_sha256": "2268368917138c15d6f4105abe15662d9cf4faf02cafa72c0690ddea7e9f0351",
+    "revision": "407355ec6e961934e35c0da37ba3a14cf3a40068",
+    "repository": "https://github.com/warp-tech/russh",
+    "texts": [
+      {
+        "path": "LICENSE.txt",
+        "file": "pageant-LICENSE.txt",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    ],
+    "subdir": "cryptovec",
+    "evidence": "Published VCS metadata: dirty 5bcf538470eae5b0abfc825595b13b496c97b8a7. Used v0.66.0: all seven src/**/*.rs files and Cargo.toml.orig match cryptovec/ at the release tag byte for byte.",
+    "source_headers": {
+      "Copyright 2016 Pierre-Étienne Meunier": "src/lib.rs"
+    }
+  },
+  "russh-util 0.66.0": {
+    "license": "Apache-2.0",
+    "crate_sha256": "39f57502a1b07a682f5591d8b3d89cccbd88c7d0984cc777d5f12295cad55603",
+    "revision": "407355ec6e961934e35c0da37ba3a14cf3a40068",
+    "repository": "https://github.com/warp-tech/russh",
+    "texts": [
+      {
+        "path": "LICENSE.txt",
+        "file": "pageant-LICENSE.txt",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    ],
+    "subdir": "russh-util"
+  },
+  "seahash 4.1.0": {
+    "license": "MIT",
+    "crate_sha256": "1c107b6f4780854c8b126e228ea8869f4d7b71260f962fefb57b996b8959ba6b",
+    "revision": "94b632aeac099031c373599313d5b5f0acbbaec0",
+    "repository": "https://gitlab.redox-os.org/redox-os/seahash",
+    "texts": [],
+    "evidence": "REVIEW: no license text or copyright statement in the 4.1.0 crate or repository archive at this revision. Cargo.toml declares license = \"MIT\"; authors: ticki and Tom Almeida. Do not infer copyright ownership. Standard terms below are a reference only, not a project-supplied notice.",
+    "reference": {
+      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.26.0/text/MIT.txt",
+      "file": "spdx-MIT-reference.txt",
+      "sha256": "6d7c9e9d7d12c8d3753bdb24417b84819ba4d6c2f025c37948113d86dc81eef9"
+    }
+  },
+  "symphonia 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "5773a4c030a19d9bfaa090f49746ff35c75dfddfa700df7a5939d5e076a57039",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia",
+    "source_headers": {
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/lib.rs"
+    }
+  },
+  "symphonia-bundle-flac 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "c91565e180aea25d9b80a910c546802526ffd0072d0b8974e3ebe59b686c9976",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia-bundle-flac",
+    "source_headers": {
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/decoder.rs"
+    }
+  },
+  "symphonia-bundle-mp3 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "4872dd6bb56bf5eac799e3e957aa1981086c3e613b27e0ac23b176054f7c57ed",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia-bundle-mp3",
+    "source_headers": {
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/common.rs"
+    }
+  },
+  "symphonia-codec-aac 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "4c263845aa86881416849c1729a54c7f55164f8b96111dba59de46849e73a790",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia-codec-aac",
+    "source_headers": {
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/aac/codebooks.rs"
+    }
+  },
+  "symphonia-codec-alac 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "8413fa754942ac16a73634c9dfd1500ed5c61430956b33728567f667fdd393ab",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia-codec-alac",
+    "source_headers": {
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/lib.rs"
+    }
+  },
+  "symphonia-codec-pcm 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "4e89d716c01541ad3ebe7c91ce4c8d38a7cf266a3f7b2f090b108fb0cb031d95",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia-codec-pcm",
+    "source_headers": {
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/lib.rs"
+    }
+  },
+  "symphonia-codec-vorbis 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "f025837c309cd69ffef572750b4a2257b59552c5399a5e49707cc5b1b85d1c73",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia-codec-vorbis",
+    "source_headers": {
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/codebook.rs"
+    }
+  },
+  "symphonia-core 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "ea00cc4f79b7f6bb7ff87eddc065a1066f3a43fe1875979056672c9ef948c2af",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia-core",
+    "source_headers": {
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/audio.rs",
+      "Copyright (c) 2019-2023 The Project Symphonia Developers.": "src/dsp/mdct/no_simd.rs"
+    }
+  },
+  "symphonia-format-isomp4 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "243739585d11f81daf8dac8d9f3d18cc7898f6c09a259675fc364b382c30e0a5",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia-format-isomp4",
+    "source_headers": {
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/atoms/alac.rs"
+    }
+  },
+  "symphonia-format-ogg 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "2b4955c67c1ed3aa8ae8428d04ca8397fbef6a19b2b051e73b5da8b1435639cb",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia-format-ogg",
+    "source_headers": {
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/common.rs"
+    }
+  },
+  "symphonia-format-riff 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "c2d7c3df0e7d94efb68401d81906eae73c02b40d5ec1a141962c592d0f11a96f",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia-format-riff",
+    "source_headers": {
+      "Copyright (c) 2019-2023 The Project Symphonia Developers.": "src/aiff/chunks.rs",
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/aiff/mod.rs"
+    }
+  },
+  "symphonia-metadata 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "36306ff42b9ffe6e5afc99d49e121e0bd62fe79b9db7b9681d48e29fa19e6b16",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia-metadata",
+    "source_headers": {
+      "Copyright (c) 2019-2024 The Project Symphonia Developers.": "src/flac.rs",
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/id3v1.rs"
+    }
+  },
+  "symphonia-utils-xiph 0.5.5": {
+    "license": "MPL-2.0",
+    "crate_sha256": "ee27c85ab799a338446b68eec77abf42e1a6f1bb490656e121c6e27bfbab9f16",
+    "revision": "6d533f26150953a882a6a111ebd13f0abf7129d5",
+    "repository": "https://github.com/pdeljanov/Symphonia",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "symphonia-LICENSE.txt",
+        "sha256": "c76f740d1521b9bed9ca7a04ad526c310493c62621b1341d623b431736533b30"
+      }
+    ],
+    "subdir": "symphonia-utils-xiph",
+    "source_headers": {
+      "Copyright (c) 2019-2022 The Project Symphonia Developers.": "src/flac/metadata.rs"
+    }
+  },
+  "taffy 0.16.1": {
+    "license": "MIT",
+    "crate_sha256": "0540afe6467b1fe9ac55f748212d517f3ae349e77c00aaafb3e57095576c2c8b",
+    "revision": "d0ab9cf7344d702d2d24774d31e5237bde989c14",
+    "repository": "https://github.com/DioxusLabs/taffy",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "taffy-LICENSE.txt",
+        "sha256": "f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a"
+      }
+    ]
+  },
+  "velopack 1.2.161": {
+    "license": "MIT",
+    "crate_sha256": null,
+    "revision": "92d6a1c91716729d449034df5c50307dcce39493",
+    "repository": "https://github.com/velopack/velopack",
+    "texts": [
+      {
+        "path": "LICENSE",
+        "file": "velopack-LICENSE.txt",
+        "sha256": "91845db83551c877ebbb1118e0fb92e4e527290d23b995c55dcd438b3293943f"
+      }
+    ],
+    "evidence": "Vendored with local changes by Rusty Files; license from official 1.2.161 tag, not a claim of unmodified code."
+  },
+  "zune-inflate 0.2.54": {
+    "license": "MIT OR Apache-2.0 OR Zlib",
+    "crate_sha256": "73ab332fe2f6680068f3582b16a24f90ad7096d5d39b974d1c0aff0125116f02",
+    "revision": "69502ce83fdfecdd0beefd677e2abb3781b29d98",
+    "repository": "https://github.com/etemesi254/zune-image",
+    "texts": [
+      {
+        "path": "LICENSE-ZLIB",
+        "file": "zune-inflate-LICENSE-ZLIB.txt",
+        "sha256": "7fa429541e55b1509909e058f2d21a37467e4958ec713b357f6e0cf9dc4ee352"
+      },
+      {
+        "path": "LICENSE.md",
+        "file": "zune-inflate-LICENSE.md.txt",
+        "sha256": "e870d7fd7819a9f0453c62798cb52ae95d148a8c91dc2de1d983f997143c72de"
+      }
+    ],
+    "subdir": "zune-inflate",
+    "source_headers": {
+      "Copyright (c) 2023.": "src/encoder/fast_match_finder.rs"
+    }
+  }
+}
