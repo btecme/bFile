@@ -4,7 +4,7 @@
 
 bFile is a portable Windows file manager with tabs, dual panes and file previews, for people who work in English first.
 
-**Early preview for Windows x64. Not code-signed.** GitHub's Windows runner compiled build 52108457667 (commit `c887a7d10`), and its automated tests passed. Brian opened it on a Windows desktop. Hands-on checks of deletes, drives and the full feature set are still outstanding. Use disposable test files only.
+**Early preview for Windows x64. Not code-signed.** GitHub's Windows runner compiled build 52108457667 (commit `c887a7d10`), and its automated tests passed. We have opened it on a Windows desktop. Hands-on checks of deletes, drives and the full feature set are still outstanding. Use disposable test files only.
 
 ## Where it comes from and who it is for
 
