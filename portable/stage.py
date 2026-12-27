@@ -59,6 +59,62 @@ def replace(text):
 lexer = re.compile(r"""//[^\n]*|/\*.*?\*/|'(?:\\.|[^'\\\n])'|(?P<lit>(?:br|cr|r)(?P<h>#+)".*?"(?P=h)|(?:br|cr|r)".*?"|(?:b|c)?"(?:\\.|[^"\\])*")""", re.S)
 
 
+# bFile: a backslash in a cooked Rust literal owns the entire escape.
+# In particular, the r in \rustyfiles is a carriage return, not a path segment.
+escape = re.compile(r"""\\(?:[nrt0\\'"]|x[0-9a-fA-F]{2}|u\{[0-9a-fA-F][0-9a-fA-F_]*\}|\r?\n[ \t\r\n]*)""")
+
+
+def escapes(body, prefix):
+    result = []
+    pos = 0
+    while (start := body.find("\\", pos)) != -1:
+        match = escape.match(body, start)
+        if not match:
+            raise ValueError(f"invalid Rust escape near {body[start:start+14]!r}")
+        code = match[0]
+        if code.startswith("\\u"):
+            digits = code[3:-1].replace("_", "")
+            if prefix == "b" or len(digits) > 6 or not valid_scalar(int(digits, 16), prefix):
+                raise ValueError(f"invalid Rust Unicode escape {code}")
+        elif code.startswith("\\x"):
+            value = int(code[2:], 16)
+            if (value > 127 and not prefix) or (not value and prefix == "c"):
+                raise ValueError(f"invalid Rust hex escape {code}")
+        elif prefix == "c" and code == "\\0":
+            raise ValueError("NUL escape in C string")
+        result.append((start, code))
+        pos = match.end()
+    return result
+
+
+def valid_scalar(value, prefix):
+    return value <= 0x10ffff and not 0xd800 <= value <= 0xdfff and (value != 0 or prefix != "c")
+
+
+def rename_literal(s):
+    prefix, _, rest = s.partition('"')
+    if "r" in prefix:  # raw literals have no escape sequences
+        result = replace(s)
+    else:
+        body = rest[:-1]
+        original = escapes(body, prefix)
+        pieces = []
+        pos = 0
+        for start, code in original:
+            pieces.extend((replace(body[pos:start]), code))
+            pos = start + len(code)
+        pieces.append(replace(body[pos:]))
+        new_body = "".join(pieces)
+        if [e for _, e in escapes(new_body, prefix)] != [e for _, e in original]:
+            raise ValueError("renaming changed a Rust escape")
+        if original and new_body != replace(body):
+            raise ValueError("product name overlaps a Rust escape; use a raw string or double the backslash")
+        result = prefix + '"' + new_body + '"'
+    if not lexer.fullmatch(result):
+        raise ValueError("renaming broke Rust string delimiters")
+    return result
+
+
 def rust(path, source):
     def edit(m):
         s = m[0]
@@ -72,7 +128,13 @@ def rust(path, source):
             return s
         if s.endswith(('.ico"', '.rc"', '.rs"')) or ('/assets/' in s and s.endswith(('.svg"', '.png"'))):
             return s
-        return replace(s)
+        if not legacy.search(s) and not any(k in s for k in ("bFile", "BFILE_", "buymeacoffee.com")):
+            return s
+        try:
+            return rename_literal(s)
+        except ValueError as exc:
+            line = source.count("\n", 0, m.start()) + 1
+            raise ValueError(f"{path}:{line}: {exc}: {s[:90]!r}") from exc
 
     return lexer.sub(edit, source)
 

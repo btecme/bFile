@@ -154,6 +154,7 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-win/src/remote.rs` (+2/−1): Use portable remote scratch.
 - `crates/rf-win/src/shell_switch.rs` (+6/−0): Prevent replacement shell activation.
 - `crates/rf-win/src/single_instance.rs` (+2/−1): Key instance groups on isolated storage.
+- `crates/rf-win/src/taskbar_hide.rs` (+1/−1): Use a raw test-event name so Local has a literal namespace separator, not a carriage return.
 - `crates/rf-win/src/thumbs.rs` (+2/−1): Keep thumbnail workspace portable.
 - `crates/rf-win/src/vfiles.rs` (+2/−1): Route virtual file staging to portable storage.
 
