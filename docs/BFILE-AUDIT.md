@@ -59,6 +59,23 @@ not the multilingual unit-test configuration. An unknown static label emits a
 warning and English diagnostic, not its Turkish key. The gate does not prove
 every dynamic error, macro expansion or Windows UI path: inspect those on a VM.
 
+## US Windows formats
+
+Source review, not a Windows observation. English UI language does not force US regional settings.
+
+- **File-list dates and times:** Application mode is the default. It shows relative ages for the past seven days. Older and future timestamps use the Windows user’s short date and time without seconds. System mode uses that Windows format even for recent files. A typical US display is `11/17/2026 9:30 AM`; custom short dates and 24-hour time should follow Windows. Universal mode uses `YYYY-MM-DD HH:MM`. If Windows formatting fails, the local fallback is `DD.MM.YYYY HH:MM`. This is not a universal clock policy: Dock calendar event times use 24-hour `HH:MM`.
+- **File sizes:** bFile formats these itself, not through Windows regional settings. The English default uses powers of 1,024, KB/MB/GB labels and a decimal point (1,536 bytes → `1.50 KB`). Users can choose decimal units (1,000) or binary IEC labels (KiB/MiB/GiB).
+- **Evidence:** `crates/rf-settings/src/lib.rs` defaults, `crates/rf-app/src/settings.rs` format hooks, `crates/rf-win/src/datefmt.rs` Windows calls, `crates/rf-core/src/format.rs` thresholds and rounding, and `crates/rf-app/src/dock/cal_view.rs`. On Windows, compare recent and eight-day-old fixtures in all three modes, switch US 12/24-hour and custom short-date preferences, then check 1,000, 1,024 and 1,536 bytes in each unit mode.
+
+## Windows measurement plan
+
+After the first working Windows build, compare release builds of bFile and Rusty Files v1.3.4 on the same PC with identical disposable fixtures, settings and cache conditions. Record the build hashes, Windows version, hardware, storage and run count. Report median and p95 for repeated timings; separate cold and warm runs.
+
+- Time launch to usable window, new tab to usable listing, and first paint and completion of a 100,000-entry folder under churn.
+- Measure first and indexed searches, Space preview latency for image/PDF/video, scrolling stalls and cancellation response.
+- Measure throughput for many small files and a large file, same- and cross-volume moves, archive extraction and recycling. Verify hashes, partial files, recovery and prompts alongside timings.
+- Compare idle and peak CPU, working set, package size, disk writes and cache growth on SSD and removable storage. Trace startup and idle network requests, child processes and registry writes; investigate any unexpected activity before release.
+
 ## Changed paths and reasons
 
 All paths below are relative to the repository root. See the generated

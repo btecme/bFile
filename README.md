@@ -1,15 +1,15 @@
-# bFile · portable Windows file manager by b-tec
+# bFile
 
-**Based on [Rusty Files](https://github.com/gelenmedya/rustyfiles) by Özer Güzel (gelenmedya).**
-bFile is an independent project, not affiliated with or endorsed by upstream.
-This repository preserves the original Git history through [v1.3.4](https://github.com/gelenmedya/rustyfiles/releases/tag/v1.3.4).
+**Based on [Rusty Files](https://github.com/gelenmedya/rustyfiles) v1.3.4 by Özer Güzel (gelenmedya).** This independent b-tec project is not endorsed by upstream.
 
-MIT; see LICENSE. The portable ZIP includes DEPENDENCIES.txt for its Cargo dependencies. THIRD-PARTY-NOTICES.md is preserved as upstream attribution; its app names and asset references describe upstream, not this executable. The placeholder folder icon is an original geometric drawing, not an upstream asset.
+bFile is a portable, English-only Windows x64 file manager with tabs, dual panes and file previews.
 
-The interface is English only, regardless of Windows display language. Windows-owned dialogs and user content keep their own language.
+**Development preview:** The full Windows build has not been verified. Use disposable test files only.
 
-This is the full Windows rf-app with its native tabs, previews, settings and file operations, not a separate front end. **Unverified development build: test on disposable data only.** No updater, shell takeover, add-on store or Hyperdrive.
+## Build on Windows x64
 
-Build from a clean checkout on Windows x64 with stable Rust MSVC (1.98+), VS C++ Build Tools, Windows SDK, Git, Python 3.11+ and PowerShell 7.4+: run `pwsh -File ./build.ps1`. Only this staged build applies bFile identity; do not launch or distribute raw Cargo output. Extract the entire ZIP from target/dist to a writable private local folder and start the root bFile.exe. Keep current/ intact.
+1. Install Git, stable Rust MSVC (1.98+), Visual Studio C++ Build Tools, Windows SDK, Python 3.11+ and PowerShell 7.4+.
+2. From a clean checkout, run `pwsh -File ./build.ps1`. This step applies bFile branding; raw Cargo output does not.
+3. Extract the entire ZIP from `target/dist` to a writable private folder. Run the root `bFile.exe` and leave `current/` intact.
 
-[Release review and Windows tests](docs/UPSTREAM.md) · [Cloud safety plan](docs/CLOUD-TEST-PLAN.md)
+[MIT license](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)
