@@ -73,7 +73,126 @@ pub(super) fn register(cx: &App) {
     })
 }
 
-fn columns(name: String, size: String, date: String, time: String, c: Colors) -> Div {
+const FACE: &str = "JetBrains Mono";
+const FONT_SIZE: f32 = 14.;
+const GUTTER: f32 = 12.;
+
+pub(super) struct DateColumns {
+    #[cfg(windows)]
+    formats: rf_win::dock::clock::ClockFormats,
+    date_text: fn(i64) -> String,
+    date: f32,
+    time: f32,
+}
+
+impl DateColumns {
+    pub(super) fn new(window: &Window) -> Self {
+        let mut cols = Self {
+            #[cfg(windows)]
+            formats: rf_win::dock::clock::system_formats(),
+            date_text: format::date,
+            date: 0.,
+            time: 0.,
+        };
+        let font = gpui::font(FACE);
+        cols.measure(|s| {
+            let run = TextRun {
+                len: s.len(),
+                font: font.clone(),
+                color: Hsla::default(),
+                background_color: None,
+                underline: None,
+                strikethrough: None,
+            };
+            f32::from(
+                window
+                    .text_system()
+                    .layout_line(s, px(FONT_SIZE), &[run], None)
+                    .width,
+            )
+        });
+        cols
+    }
+
+    // Once on entry, not per folder or scroll. A full week of two-digit days
+    // in each month covers named dates too. Both halves of the day can have
+    // different-length designators. Keep a gutter between right-aligned cells.
+    fn measure(&mut self, width: impl Fn(&str) -> f32) {
+        use chrono::TimeZone;
+        let mut d = width("Date");
+        let mut t = width("Time");
+        for month in 1..=12 {
+            for day in 21..=27 {
+                if let Some(dt) = chrono::Local
+                    .with_ymd_and_hms(2026, month, day, 10, 22, 0)
+                    .earliest()
+                {
+                    d = d.max(width(&(self.date_text)(dt.timestamp_millis())));
+                }
+            }
+        }
+        for hour in 0..24 {
+            if let Some(dt) = chrono::Local
+                .with_ymd_and_hms(2026, 12, 27, hour, 22, 0)
+                .earliest()
+            {
+                t = t.max(width(&self.time_text(&dt)));
+            }
+        }
+        self.date = d.ceil() + GUTTER;
+        self.time = t.ceil() + GUTTER;
+    }
+
+    #[cfg(windows)]
+    fn time_text(&self, dt: &chrono::DateTime<chrono::Local>) -> String {
+        use chrono::Timelike;
+        use rf_win::dock::clock::{ClockTime, format_pattern};
+        let clock = ClockTime {
+            year: 2000,
+            month: 1,
+            day: 1,
+            hour: dt.hour() as u8,
+            minute: dt.minute() as u8,
+            second: 0,
+            millisecond: 0,
+        };
+        let f = &self.formats;
+        format_pattern(&f.time, &clock, &f.am, &f.pm)
+    }
+
+    #[cfg(not(windows))]
+    fn time_text(&self, dt: &chrono::DateTime<chrono::Local>) -> String {
+        let ms = dt.timestamp_millis();
+        let full = format::datetime_full(ms);
+        full.strip_prefix(&format::date(ms))
+            .unwrap_or("")
+            .trim_start()
+            .to_owned()
+    }
+
+    fn cells(&self, ms: i64) -> (String, String) {
+        use chrono::TimeZone;
+        let date = (self.date_text)(ms);
+        if date.is_empty() {
+            return Default::default();
+        }
+        let time = chrono::Local
+            .timestamp_millis_opt(ms)
+            .single()
+            .map(|dt| self.time_text(&dt))
+            .unwrap_or_default();
+        (date, time)
+    }
+}
+
+fn columns(
+    name: String,
+    size: String,
+    date: String,
+    time: String,
+    dates: &DateColumns,
+    c: Colors,
+) -> Div {
     let cell = |width, txt: String| {
         div()
             .w(px(width))
@@ -96,8 +215,8 @@ fn columns(name: String, size: String, date: String, time: String, c: Colors) ->
                 .child(name),
         )
         .child(cell(92., size))
-        .child(cell(98., date))
-        .child(cell(58., time))
+        .child(cell(dates.date, date))
+        .child(cell(dates.time, time))
         .child(div().w(px(2.)).bg(c.bg))
 }
 
@@ -200,6 +319,7 @@ impl Workspace {
                     "Size".into(),
                     "Date".into(),
                     "Time".into(),
+                    &mode.dates,
                     c,
                 ))
                 .child(div().h(px(1.)).bg(c.fg))
@@ -289,8 +409,8 @@ impl Workspace {
             .flex_1()
             .min_h_0()
             .min_w_0()
-            .font_family("JetBrains Mono")
-            .text_size(px(14.))
+            .font_family(FACE)
+            .text_size(px(FONT_SIZE))
             .line_height(px(21.))
             .bg(c.bg)
             .text_color(c.fg)
@@ -326,16 +446,7 @@ impl Workspace {
                 } else {
                     format::size(e.size)
                 };
-                let (date, time) = chrono::DateTime::from_timestamp_millis(e.modified_ms)
-                    .filter(|_| e.modified_ms != 0)
-                    .map(|t| {
-                        let local = t.with_timezone(&chrono::Local);
-                        (
-                            local.format("%Y-%m-%d").to_string(),
-                            local.format("%H:%M").to_string(),
-                        )
-                    })
-                    .unwrap_or_default();
+                let (date, time) = m.dates.cells(e.modified_ms);
                 let name = format!("{}{}", if marked { "* " } else { "  " }, e.name);
                 div()
                     .id((if i == 0 { "nc-left" } else { "nc-right" }, j))
@@ -352,7 +463,7 @@ impl Workspace {
                     } else {
                         c.fg
                     })
-                    .child(columns(name, size, date, time, c))
+                    .child(columns(name, size, date, time, &m.dates, c))
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |ws, ev: &MouseDownEvent, w, cx| {
@@ -378,5 +489,85 @@ impl Workspace {
                     .into_any_element()
             })
             .collect()
+    }
+}
+
+#[cfg(all(test, windows))]
+mod date_tests {
+    use super::{DateColumns, GUTTER};
+    use chrono::{Local, TimeZone};
+    use rf_win::dock::clock::ClockFormats;
+
+    // Substitute the Windows date callback without changing the process-wide
+    // regional settings. Count monospace cells instead of opening a GPUI window.
+    fn fixture(date_text: fn(i64) -> String, pattern: &str, pm: &str) -> DateColumns {
+        let mut cols = DateColumns {
+            formats: ClockFormats {
+                time: pattern.into(),
+                pm: pm.into(),
+                ..Default::default()
+            },
+            date_text,
+            date: 0.,
+            time: 0.,
+        };
+        cols.measure(|text| text.chars().count() as f32);
+        cols
+    }
+
+    #[test]
+    fn us_short_date_and_time_fit_double_digits_and_both_designators() {
+        let cols = fixture(
+            |ms| {
+                Local
+                    .timestamp_millis_opt(ms)
+                    .unwrap()
+                    .format("%-m/%-d/%Y")
+                    .to_string()
+            },
+            "h:mm tt",
+            "PM",
+        );
+        let morning = Local.with_ymd_and_hms(2026, 12, 27, 10, 22, 0).unwrap();
+        let evening = Local.with_ymd_and_hms(2026, 1, 3, 21, 5, 0).unwrap();
+        assert_eq!(
+            cols.cells(morning.timestamp_millis()),
+            ("12/27/2026".into(), "10:22 AM".into())
+        );
+        assert_eq!(
+            cols.cells(evening.timestamp_millis()),
+            ("1/3/2026".into(), "9:05 PM".into())
+        );
+        assert_eq!((cols.date, cols.time), (10. + GUTTER, 8. + GUTTER));
+    }
+
+    #[test]
+    fn day_first_and_24_hour_time_keep_leading_zero_and_no_suffix() {
+        let cols = fixture(
+            |ms| {
+                Local
+                    .timestamp_millis_opt(ms)
+                    .unwrap()
+                    .format("%d.%m.%Y")
+                    .to_string()
+            },
+            "HH:mm",
+            "PM",
+        );
+        for (hour, shown) in [(0, "00:05"), (22, "22:05")] {
+            let dt = Local.with_ymd_and_hms(2026, 12, 27, hour, 5, 0).unwrap();
+            assert_eq!(
+                cols.cells(dt.timestamp_millis()),
+                ("27.12.2026".into(), shown.into())
+            );
+        }
+        assert_eq!((cols.date, cols.time), (10. + GUTTER, 5. + GUTTER));
+    }
+
+    #[test]
+    fn wider_pm_label_and_missing_timestamps() {
+        let cols = fixture(rf_core::format::date, "tt hh.mm", "p.m.");
+        assert_eq!(cols.time, 10. + GUTTER);
+        assert_eq!(cols.cells(0), (String::new(), String::new()));
     }
 }

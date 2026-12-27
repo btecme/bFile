@@ -10,6 +10,7 @@ mod view;
 pub(super) struct Mode {
     pub(super) focus: FocusHandle,
     pub(super) views: [Entity<FolderView>; 2],
+    dates: view::DateColumns,
     lists: [List; 2],
     scroll: [UniformListScrollHandle; 2],
     side: usize,
@@ -167,6 +168,7 @@ impl Workspace {
             side,
             session: SESSION.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
             action: 0,
+            dates: view::DateColumns::new(window),
             lists: Default::default(),
             scroll: std::array::from_fn(|_| UniformListScrollHandle::new()),
             search: (String::new(), Instant::now()),

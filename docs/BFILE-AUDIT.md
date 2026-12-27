@@ -35,8 +35,10 @@ copied into or overwritten by this mode.
   with a trusted existing bin and adequate room). Unsupported items are refused,
   never sent to a permanent-capable fallback. Partial results retain undo pairs.
   The launcher and Windows shell can still open a selected file's association.
-- Commander uses fixed-width dates and 24-hour time for compact columns. This
-  does not change the normal application or calendar format settings.
+- Commander uses the normal Windows short date and Dock short time. On entry
+  it measures sample dates and times in JetBrains Mono for both panes. Reopen
+  Commander after changing regional settings. Check 12/27/2026 10:22 AM and
+  27.12.2026 22:22, single digits and custom AM/PM labels against Windows.
 
 ### Windows desktop gates (not proven by a Linux preview)
 
@@ -190,9 +192,9 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-app/src/undo.rs` (+33/−14): Preserve strict recycling across partial restore and redo.
 - `crates/rf-app/src/whats_new.rs` (+18/−4): Suppress automatic release pitches and excluded add-on cards.
 - `crates/rf-app/src/workspace.rs` (+26/−5): Handle restored disabled pages safely. Wire the status toggle, focus and saved-mode restoration.
-- `crates/rf-app/src/workspace/commander.rs` (+457/−0): Temporary pane models and guarded operation dispatch.
+- `crates/rf-app/src/workspace/commander.rs` (+459/−0): Temporary pane models and guarded operation dispatch.
 - `crates/rf-app/src/workspace/commander/model.rs` (+307/−0): Pure key mapping, row stamps, selection and regression tests.
-- `crates/rf-app/src/workspace/commander/view.rs` (+382/−0): Virtual rows, accessible controls, high contrast and fixed-width panels.
+- `crates/rf-app/src/workspace/commander/view.rs` (+573/−0): Virtual rows, accessible controls, high contrast and fixed-width panels.
 - `crates/rf-archive/src/edit.rs` (+2/−1): Stage directory creation beside edited archive.
 - `crates/rf-elevate/src/win.rs` (+3/−6): Use English administrator confirmations irrespective of Windows.
 - `crates/rf-i18n/build.rs` (+2/−1): Exclude non-English catalogs from application binaries.
