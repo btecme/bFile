@@ -79,3 +79,11 @@ These identify reviewed inputs, not proof of ownership. All glyph filenames can 
 Lucide-folder SVG count: 283; inventory aggregate SHA-256: `5562fcdebf6373066491bafe5516a46664abad2f3844fbcff017b268d6d8230f`.
 
 Validation: all ten staged artwork destinations matched their mapped portable originals. Recheck the archive and resources after linking.
+
+## Commander addition
+
+The eighth embedded font, [JetBrains Mono Regular v2.304](https://github.com/JetBrains/JetBrainsMono/blob/cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9/fonts/ttf/JetBrainsMono-Regular.ttf)
+is redistributed unchanged (SHA256 a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f).
+Copyright 2020 The JetBrains Mono Project Authors; SIL OFL 1.1. The ZIP must include
+JetBrainsMono-OFL.txt from [this revision](https://github.com/JetBrains/JetBrainsMono/blob/cd5227bd1f61dff3bbd6c814ceaf7ffd95e947d9/OFL.txt)
+(trailing whitespace trimmed). No external artwork is used for the pane frames or keys.

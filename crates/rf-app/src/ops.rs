@@ -1609,10 +1609,15 @@ impl FolderView {
             Some(ext) if !typed.is_empty() => format!("{typed}{ext}"),
             _ => typed,
         };
-        let old = self.entry(ei).name.to_string();
         self.set_renaming(None, None);
         // the list has the keyboard again from here on: a dialog opened below gives it back to the list when it closes
         window.focus(&self.focus, cx);
+        self.rename_entry(ei, new_name, window, cx)
+    }
+
+    // bFile: use the same validation, extension warning, collision handling and undo for Commander.
+    pub(crate) fn rename_entry(&mut self, ei: u32, new_name: String, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        let old = self.entry(ei).name.to_string();
         // Explorer's rule, said up front instead of a shell error after the fact
         const INVALID: &[char] = &['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
         if new_name.contains(INVALID) || new_name.ends_with('.') {

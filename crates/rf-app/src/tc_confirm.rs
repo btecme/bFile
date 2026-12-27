@@ -166,6 +166,11 @@ pub(crate) fn show_delete(paths: &[PathBuf], permanent: bool, run: impl Fn(&mut 
 
 /// [`show_delete`] for items that are told by their names (a phone's items: their paths are shell ids, not names).
 pub(crate) fn show_delete_named(names: Vec<String>, permanent: bool, run: impl Fn(&mut App) + 'static, window: &mut Window, cx: &mut App) {
+    checked_delete(names, permanent, move |cx| { run(cx); Ok(()) }, window, cx)
+}
+
+// bFile: keep the named-item prompt open when its listing is stale.
+pub(crate) fn checked_delete(names: Vec<String>, permanent: bool, run: impl Fn(&mut App) -> Result<(), String> + 'static, window: &mut Window, cx: &mut App) {
     let n = crate::i18n::items(names.len());
     let message = if permanent {
         t!("{items} geri alınamayacak şekilde silinsin mi?").replace("{items}", &n)
@@ -174,8 +179,7 @@ pub(crate) fn show_delete_named(names: Vec<String>, permanent: bool, run: impl F
     };
     let form = body(names, None, Rc::default());
     let ok = Button::new(t!("Sil"), if permanent { Kind::Danger } else { Kind::Primary }, move |_, _, cx| {
-        run(cx);
-        Ok(())
+        run(cx)
     });
     crate::prompt::show_form(t!("Sil"), Some(message), form, vec![ok, Button::cancel()], window, cx);
 }

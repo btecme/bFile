@@ -13,6 +13,7 @@ use gpui::*;
 use rf_core::{Location, format};
 use rf_ui::{FluentBuilder as _, h_flex, v_flex};
 
+mod commander; // bFile: isolated, optional two-pane workspace.
 use crate::actions::*;
 use crate::folder_view::{FolderEvent, FolderView, ViewMode};
 use crate::image_cache::ImageCache;
@@ -995,6 +996,8 @@ pub struct Workspace {
     sidebar_ext_drag: bool,
     /// Settings → "tab_focus_cycle": the tab bar's own keyboard focus, and the tab its Left and Right have come to (its ring shows it).
     tabbar_focus: FocusHandle,
+    commander: Option<Box<commander::Mode>>,
+    commander_started: bool,
     tabbar_cursor: usize,
     /// Settings → "tab_focus_cycle" with the folder tree off: the sidebar's places (Home, the pins, the drives, the phones…) are a stop
     /// of Tab's round. Its keyboard focus (tracked by no element, as the tab bar's), the row Up and Down have come to, the places in
@@ -1365,7 +1368,8 @@ pub(crate) fn reread_touched(touched: &rf_core::touched::Touched, cx: &mut App) 
         let Some(ws) = ws.upgrade() else { continue };
         let (views, tree) = {
             let w = ws.read(cx);
-            let views: Vec<Entity<FolderView>> = w.tabs.iter().flat_map(|t| std::iter::once(t.left.clone()).chain(t.right.clone())).collect();
+            let views: Vec<Entity<FolderView>> = w.tabs.iter().flat_map(|t| std::iter::once(t.left.clone()).chain(t.right.clone()))
+                .chain(w.commander.iter().flat_map(|m| m.views.iter().cloned())).collect();
             (views, w.side_tree.view())
         };
         for v in views {
@@ -2940,6 +2944,8 @@ impl Workspace {
             drag_hover_tab: None,
             sidebar_ext_drag: false,
             tabbar_focus: cx.focus_handle(),
+            commander: None,
+            commander_started: false,
             tabbar_cursor: 0,
             sidebar_focus: cx.focus_handle(),
             sidebar_kb: 0,
@@ -3363,6 +3369,7 @@ impl Workspace {
     }
 
     pub(crate) fn focus_active(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(mode) = &self.commander { window.focus(&mode.focus, cx); return; }
         let fh = self.active_tab().read(cx).focus.clone();
         window.focus(&fh, cx);
     }
@@ -4562,7 +4569,8 @@ impl Workspace {
         // a pane inside a folder that goes holds its watcher there: it goes to the folder above the one that goes
         let key = |p: &Path| p.to_string_lossy().trim_start_matches(r"\\?\").trim_end_matches('\\').to_lowercase();
         let views: Vec<Entity<FolderView>> =
-            self.tabs.iter().flat_map(|t| std::iter::once(t.left.clone()).chain(t.right.clone())).collect();
+            self.tabs.iter().flat_map(|t| std::iter::once(t.left.clone()).chain(t.right.clone()))
+                .chain(self.commander.iter().flat_map(|m| m.views.iter().cloned())).collect();
         for v in views {
             let Some(here) = v.read(cx).location().path().map(key) else { continue };
             let gone = paths.iter().find(|p| {
@@ -4580,7 +4588,8 @@ impl Workspace {
 
     fn release_drive(&mut self, letter: char, cx: &mut Context<Self>) {
         let views: Vec<Entity<FolderView>> =
-            self.tabs.iter().flat_map(|t| std::iter::once(t.left.clone()).chain(t.right.clone())).collect();
+            self.tabs.iter().flat_map(|t| std::iter::once(t.left.clone()).chain(t.right.clone()))
+                .chain(self.commander.iter().flat_map(|m| m.views.iter().cloned())).collect();
         let mut moved = false;
         for v in views {
             let here = v.read(cx).location().path().is_some_and(|p| on_drive(p, letter));
@@ -10184,7 +10193,8 @@ impl Workspace {
                             .on_click(|_, _, cx| crate::addons_page::update_waiting_now(cx))
                     }))
                     .children(ms.filter(|_| in_folder && perf).map(|ms| format!("{ms} ms")))
-                    .children(perf.then(|| render_backend_badge(p))),
+                    .children(perf.then(|| render_backend_badge(p)))
+                    .when(self.picker.is_none(), |bar| bar.child(self.commander_button(cx))),
             )
     }
 }
@@ -11673,6 +11683,13 @@ impl Render for Workspace {
                 rf_win::handover::trace("window: first render");
             }
         }
+        // bFile: never restore Commander inside a file picker.
+        if !self.commander_started && !self.tabs.is_empty() {
+            self.commander_started = true;
+            if self.picker.is_none() && cx.global::<crate::settings::Settings>().commander_mode {
+                self.toggle_commander(window, cx);
+            }
+        }
         crate::image_cache::set_ui_scale(window.scale_factor());
         // the text size (Settings > Appearance, issue 89): the window's base size, which the texts are given in
         let rem = crate::settings::text_rem();
@@ -12889,10 +12906,12 @@ impl Render for Workspace {
                     .min_w_0()
                     .min_h_0()
                     .child(titlebar)
+                    .when(self.commander.is_none(), |d| d
                     .child(toolbar)
                     .children(bookmarks_bar)
                     .children(top_commandbar)
-                    .child(content_area)
+                    .child(content_area))
+                    .when(self.commander.is_some(), |d| d.child(self.commander_view(&p, handle, cx)))
                     .when(!windows_theme && !compact, |d| d.child(div().h(px(8.))));
                 match vertical_rail {
                     Some(rail) => h_flex()

@@ -6,6 +6,59 @@ upstream target names. The root launcher directly starts current/bFile.exe.
 No installer, Velopack Update.exe, automatic signing, ARM64 or Store package.
 The old reduced front end is not in this branch.
 
+## Commander mode (Windows preview)
+
+Use **NC** at the right end of a folder’s status bar. It is off by default.
+The preference restores on the next normal workspace launch, never in a picker.
+NC toggles back directly. F10 asks before leaving this view; it never exits the app.
+Tabs remain in the title bar. The two temporary lists start from the original
+folders (one folder opens twice; virtual locations fall back to the user profile).
+They have their own cursors, marks and navigation. Leaving discards those temporary
+views, not real filesystem changes. Normal tab selection and preferences are not
+copied into or overwritten by this mode.
+
+- Tab switches sides. Arrows, Home/End, Page Up/Down, Insert to mark and advance,
+  Esc to clear, type to jump, +/− to mark/unmark a wildcard pattern, * to invert.
+  Enter opens one item. Backspace or Ctrl+PageUp goes up. Ctrl+R refreshes.
+- Click or press F1 Help, F3 View (one file, preview), F4 Edit (one file, configured
+  editor), F5 Copy, F6 RenMov (move across panes or rename one item in place),
+  F7 MkDir (existing folder-name dialog), F8 Delete, F10 Quit. Pick a different
+  destination for transfers. Ctrl+Z/Y use the app's undo and redo.
+- The file list must own focus. Other bindings do not operate on the hidden tab.
+  Leave Commander for custom shortcuts, the existing permanent-delete shortcut,
+  virtual folders, archive interiors and remote protocols. The normal address
+  bar targets the underlying tab, so no command line is included.
+- Confirmed operations use the existing application engines. A watcher refresh
+  can require choosing a row again. Do not infer filesystem identity guarantees
+  from UI generations: external changes after dispatch remain possible.
+  F8 and redo require the native fast recycling path (plain fixed NTFS location
+  with a trusted existing bin and adequate room). Unsupported items are refused,
+  never sent to a permanent-capable fallback. Partial results retain undo pairs.
+  The launcher and Windows shell can still open a selected file's association.
+- Commander uses fixed-width dates and 24-hour time for compact columns. This
+  does not change the normal application or calendar format settings.
+
+### Windows desktop gates (not proven by a Linux preview)
+
+1. Save one- and two-pane sessions with different active sides, tabs, selections,
+   custom shortcuts, theme, colors, sorts and columns. Toggle twice; compare
+   state. Relaunch on/off. Check no Commander takeover in a picker. Outside,
+   check default F5/F6 and the user's overrides. Test F10 Cancel and Leave.
+2. In disposable A/B folders put identical filenames with different contents.
+   Test every key and button on both sides, marks apart from cursor, rapid Tab,
+   held keys, empty folders, failed loads and deferred folder enumeration. Rename
+   or remove a marked item during each confirmation. A stale action must stop;
+   never substitute the cursor, the hidden tab, or the opposite side's marks.
+3. Inspect F5/F6 source, count and destination. Cancel, exercise collisions,
+   mid-transfer cancel, undo and redo. Move/rename a folder open opposite.
+   Verify F8 lists names, Cancel does nothing, normal recycle restores, then
+   undo and disable/fill the bin before redo. Test disabled, undersized and
+   unavailable bins and links: no permanent fallback. Check actual contents.
+4. Check Narrator names, marks, active row, Tab and keypad layout on Windows.
+   Test high contrast, wide and narrow windows and 100/150/200% scaling. Compare
+   startup, memory and scroll latency off vs. the About-only commit and measure
+   first entry, large-directory typeahead and marking while enabled.
+
 ## Feature comparison
 
 | Area | Portable edition |
@@ -98,6 +151,8 @@ All paths below are relative to the repository root. See the generated
 - `.github/workflows/virustotal.yml` (+0/−116): Remove upstream automation or upstream-only issue, ownership and funding routing.
 - `.gitignore` (+1/−0): Ignore stale local build cache when switching branches.
 - `README.md` (+9/−696): Credit upstream and describe supported portable build only.
+- `crates/rf-app/assets/fonts/JetBrainsMono-OFL.txt` (+93/−0): Redistribute the font with its licence.
+- `crates/rf-app/assets/fonts/JetBrainsMono-Regular.ttf` (+-/−-): Lazy Commander monospace font.
 - `crates/rf-app/src/addons.rs` (+40/−0): Refuse catalog, acquisition, installation, discovery; add regression checks.
 - `crates/rf-app/src/addons_page.rs` (+6/−0): Block store entry, update checks and launch controls.
 - `crates/rf-app/src/archive_view.rs` (+2/−1): Use portable scratch for archive previews.
@@ -111,14 +166,14 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-app/src/dock/start_drag.rs` (+2/−1): Keep generated drag and launcher scratch portable.
 - `crates/rf-app/src/dock_page.rs` (+1/−1): Hide takeover guidance.
 - `crates/rf-app/src/downloads_view.rs` (+2/−0): Gate add-on downloads view.
-- `crates/rf-app/src/folder_view.rs` (+10/−4): Hide cloud/download actions and use isolated scratch.
+- `crates/rf-app/src/folder_view.rs` (+17/−4): Hide cloud/download actions and use isolated scratch. Expose readiness and listing generations to Commander.
 - `crates/rf-app/src/hyperdownload.rs` (+10/−0): Block helper discovery, launch and connections.
 - `crates/rf-app/src/hyperdrive.rs` (+8/−0): Disable cloud initialization and access.
 - `crates/rf-app/src/hyperdrive/transfer/temp.rs` (+2/−1): Isolate dormant transfer scratch.
 - `crates/rf-app/src/installer.rs` (+48/−48): Stop Velopack, update feeds, first-run takeover and promotions.
 - `crates/rf-app/src/lib.rs` (+16/−3): Guard registration and dialogs; initialize English before dispatch.
 - `crates/rf-app/src/look/viewers/font.rs` (+2/−2): Use English sample text in the font viewer.
-- `crates/rf-app/src/ops.rs` (+2/−1): Use portable operation scratch.
+- `crates/rf-app/src/ops.rs` (+8/−2): Use portable operation scratch. Share existing rename implementation with Commander.
 - `crates/rf-app/src/picker.rs` (+3/−2): Isolate picker scratch.
 - `crates/rf-app/src/preview_trace.rs` (+2/−1): Keep optional diagnostics portable.
 - `crates/rf-app/src/settings.rs` (+10/−6): Apply portable persistence and disable add-on preferences.
@@ -128,10 +183,16 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-app/src/shell/cover.rs` (+3/−0): Prevent desktop takeover.
 - `crates/rf-app/src/shell/keylayer.rs` (+1/−1): Do not intercept Win+E.
 - `crates/rf-app/src/shell/taskbar_hide.rs` (+5/−0): Leave Windows taskbar alone.
+- `crates/rf-app/src/status_center.rs` (+37/−4): Keep progress, cancellation and undo on recycle-only requests.
 - `crates/rf-app/src/suggest.rs` (+12/−0): Remove unsafe Quick setup suggestions and upstream invitations.
+- `crates/rf-app/src/tc_confirm.rs` (+6/−2): Surface stale Commander confirmations rather than silently ignoring them.
 - `crates/rf-app/src/themes_market.rs` (+2/−0): Suppress online theme catalog.
+- `crates/rf-app/src/undo.rs` (+33/−14): Preserve strict recycling across partial restore and redo.
 - `crates/rf-app/src/whats_new.rs` (+18/−4): Suppress automatic release pitches and excluded add-on cards.
-- `crates/rf-app/src/workspace.rs` (+2/−0): Handle restored disabled pages safely.
+- `crates/rf-app/src/workspace.rs` (+26/−5): Handle restored disabled pages safely. Wire the status toggle, focus and saved-mode restoration.
+- `crates/rf-app/src/workspace/commander.rs` (+457/−0): Temporary pane models and guarded operation dispatch.
+- `crates/rf-app/src/workspace/commander/model.rs` (+307/−0): Pure key mapping, row stamps, selection and regression tests.
+- `crates/rf-app/src/workspace/commander/view.rs` (+382/−0): Virtual rows, accessible controls, high contrast and fixed-width panels.
 - `crates/rf-archive/src/edit.rs` (+2/−1): Stage directory creation beside edited archive.
 - `crates/rf-elevate/src/win.rs` (+3/−6): Use English administrator confirmations irrespective of Windows.
 - `crates/rf-i18n/build.rs` (+2/−1): Exclude non-English catalogs from application binaries.
@@ -140,7 +201,7 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-i18n/tests/english_only.rs` (+32/−0): Test the production resolver and every English table entry.
 - `crates/rf-launcher/src/main.rs` (+4/−15): Start current executable directly, not Update.exe.
 - `crates/rf-linux/src/lib.rs` (+3/−0): Match platform gate for shared code.
-- `crates/rf-settings/src/lib.rs` (+70/−23): Isolate settings and scratch; default to English and normalize shell flags on load; test defaults and import.
+- `crates/rf-settings/src/lib.rs` (+82/−23): Isolate settings and scratch; default to English and normalize shell flags on load; test defaults and import. Remember Commander mode, default off.
 - `crates/rf-settings/src/merge.rs` (+4/−1): Test ordinary concurrent changes and policy filtering after load.
 - `crates/rf-shellguard/src/win/ui.rs` (+1/−4): Keep the guard dialog in English.
 - `crates/rf-win/src/bfile_fastcopy_tests.rs` (+139/−0): New tests of real copy and rename engine, locks, cancel, disk full and long paths.
@@ -148,6 +209,7 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-win/src/default_fm.rs` (+15/−0): Refuse folder and archive registration changes.
 - `crates/rf-win/src/dialog_reg.rs` (+4/−0): Prevent dialog handler changes.
 - `crates/rf-win/src/fastcopy.rs` (+10/−0): Include test module and test-only disk-full hook.
+- `crates/rf-win/src/fastrecycle.rs` (+95/−0): Reject unsupported F8 paths without shell or permanent fallback.
 - `crates/rf-win/src/fileops.rs` (+14/−2): Include test module and test-only capacity override.
 - `crates/rf-win/src/handover.rs` (+2/−1): Keep process handover files portable.
 - `crates/rf-win/src/lib.rs` (+3/−0): Define Windows takeover gate.

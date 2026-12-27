@@ -56,6 +56,21 @@ def verify(root, lexer, legacy, brand):
                 if key not in table and key.split("  (")[0] not in table:
                     errors.append(f"{path.name}:{text.count(chr(10),0,token.start())+1}: missing {key!r}")
     settings = (parser.SRC / "settings_view.rs").read_text(encoding="utf8")
+    # bFile: new UI strings are English literals, not translation table entries.
+    nc = parser.SRC / "workspace" / "commander"
+    ui = "\n".join(p.read_text(encoding="utf8") for p in
+                   (nc.with_suffix(".rs"), nc / "model.rs", nc / "view.rs"))
+    for token in lexer.finditer(ui):
+        if token["lit"] and (TURKISH.search(token[0]) or legacy.search(token[0])
+                             or "norton" in token[0].lower()):
+            errors.append("Commander identity or language: " + token[0][:80])
+    for label in ("Commander mode", "1 Help", "3 View", "4 Edit", "5 Copy", "6 RenMov",
+                  "7 MkDir", "8 Delete", "10 Quit", "Name", "Size", "Date", "Time"):
+        if '"' + label + '"' not in ui:
+            errors.append("Missing Commander label: " + label)
+    for label in ("BUILT", "BUILT_LINE", "WEB_LABEL", "PRINCIPLES_LABEL", "ISSUES_LABEL", "PROJECT_LABEL", "ABOUT"):
+        if brand[label] not in settings or TURKISH.search(brand[label]) or legacy.search(brand[label]):
+            errors.append("Invalid About text: " + label)
     if "Lang::all()" in settings or "s.language =" in settings:
         errors.append("language switch restored")
     if not inputs or not table:

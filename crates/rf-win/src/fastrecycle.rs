@@ -199,6 +199,56 @@ fn owned_by_user_or_system(owner: Option<&str>, user: &str) -> bool {
 /// Sends what it can of `paths` to the Recycle Bin by renaming (see the module notes) and returns the rest, for the shell's engine.
 /// Each item done is added to `tracker.results` as (original, its `$R` path), as the engine does. Nothing at all is done (all of
 /// `paths` come back) when the drive or the bin is not one this way is sure for.
+/// Strict Commander policy: reuse the rename-to-bin engine, never its shell fallback.
+/// Unsupported items remain in place and are reported as an error. Completed items stay in
+/// `tracker.results`, including on partial failure/cancellation, so the app can offer undo.
+pub fn recycle_only(paths: &[PathBuf], tracker: &Arc<Tracker>) -> anyhow::Result<bool> {
+    if tracker.cancel.load(Ordering::Relaxed) {
+        return Ok(false);
+    }
+    // Reject aliases and reparse points before touching the batch: a drive-letter alias
+    // into another volume or the bin must not bypass the engine's same-drive/bin checks.
+    for p in paths {
+        strict_location(p)?;
+    }
+    let rest = recycle(paths, tracker);
+    strict_outcome(&rest, tracker.cancel.load(Ordering::Relaxed))
+}
+
+fn strict_outcome(rest: &[PathBuf], cancelled: bool) -> anyhow::Result<bool> {
+    if cancelled {
+        return Ok(false);
+    }
+    if !rest.is_empty() {
+        anyhow::bail!("Recycle-only operation could not recycle {} item(s). No permanent deletion was attempted. Items left in place: {}",
+            rest.len(), rest.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join(", "));
+    }
+    Ok(true)
+}
+
+fn strict_location(p: &Path) -> anyhow::Result<()> {
+    use std::path::{Component, Prefix};
+    let mut components = p.components();
+    let plain_drive = matches!(components.next(), Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_)));
+    let rooted = matches!(components.next(), Some(Component::RootDir));
+    let tail: Vec<_> = components.collect();
+    // Check textual dot segments too: Path::components normalizes interior `.`.
+    let text = p.to_string_lossy();
+    let dot_segment = text.split(['\\', '/']).any(|part| part == "." || part == "..");
+    if !plain_drive || !rooted || tail.is_empty() || dot_segment
+        || tail.iter().any(|c| !matches!(c, Component::Normal(_)))
+        || tail.first().is_some_and(|c| c.as_os_str().to_string_lossy().eq_ignore_ascii_case("$Recycle.Bin"))
+    {
+        anyhow::bail!("Recycle-only operation does not support this location: {}. Nothing was changed.", p.display());
+    }
+    for ancestor in p.ancestors() {
+        if is_reparse(ancestor) {
+            anyhow::bail!("Recycle-only operation cannot safely access {} (missing, inaccessible, or reparse-point path). Nothing was changed.", p.display());
+        }
+    }
+    Ok(())
+}
+
 pub fn recycle(paths: &[PathBuf], tracker: &Arc<Tracker>) -> Vec<PathBuf> {
     let all = || paths.to_vec();
     let Some(root) = paths.first().and_then(|p| drive_root(p)) else { return all() };
@@ -360,6 +410,51 @@ fn notify_gone(p: &Path, is_dir: bool) {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    #[test]
+    fn strict_refusal_is_an_error_not_success_or_permanent_fallback() {
+        let left = vec![PathBuf::from(r"C:\important.txt")];
+        let error = strict_outcome(&left, false).unwrap_err().to_string();
+        assert!(error.contains("important.txt"));
+        assert!(error.contains("No permanent deletion was attempted"));
+        assert!(strict_outcome(&[], false).unwrap());
+        assert!(!strict_outcome(&left, true).unwrap());
+    }
+
+    #[test]
+    fn strict_recycle_rejects_unsupported_locations_before_touching_batch() {
+        let dir = std::env::temp_dir().join(format!("bfile-strict-recycle-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let keep = dir.join("keep.txt");
+        std::fs::write(&keep, b"keep").unwrap();
+        let t = Arc::new(Tracker::new(Box::new(|_, _, _| {}), Arc::new(std::sync::atomic::AtomicBool::new(false))));
+        for unsupported in [r"\\server\share\file", r"C:\", r"C:relative", r"relative", r"C:\folder\..\file", r"C:\folder\.\file", r"C:\$Recycle.Bin\file", r"\\?\C:\file", r"::{shell}"] {
+            assert!(recycle_only(&[keep.clone(), PathBuf::from(unsupported)], &t).is_err(), "{unsupported}");
+            assert_eq!(std::fs::read(&keep).unwrap(), b"keep");
+            assert!(t.results.lock().unwrap().is_empty());
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn strict_cancel_retains_completed_items_for_undo() {
+        let t = Arc::new(Tracker::new(Box::new(|_, _, _| {}), Arc::new(std::sync::atomic::AtomicBool::new(true))));
+        let pair = (PathBuf::from(r"C:\original"), PathBuf::from(r"C:\$Recycle.Bin\user\$RABC123"));
+        t.results.lock().unwrap().push(pair.clone());
+        assert!(!recycle_only(&[PathBuf::from(r"C:\remaining")], &t).unwrap());
+        assert_eq!(*t.results.lock().unwrap(), vec![pair]);
+    }
+
+    #[test]
+    fn strict_refusal_retains_completed_items_for_undo() {
+        let t = Arc::new(Tracker::new(Box::new(|_, _, _| {}), Arc::new(std::sync::atomic::AtomicBool::new(false))));
+        let pair = (PathBuf::from(r"C:\original"), PathBuf::from(r"C:\$Recycle.Bin\user\$RABC123"));
+        t.results.lock().unwrap().push(pair.clone());
+        assert!(strict_outcome(&[PathBuf::from(r"C:\remaining")], false).is_err());
+        assert_eq!(*t.results.lock().unwrap(), vec![pair]);
+    }
+
     /// Arke's Recycle Bin race (2026-12-08): what the bin holds is read from its records, and a folder's size is walked on several
     /// threads; both give what the slower ways gave.
     #[test]

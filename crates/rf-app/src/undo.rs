@@ -21,14 +21,14 @@ pub enum UndoOp {
     /// (source, result) pairs reported by the shell.
     Transferred { kind: Transfer, pairs: Vec<(PathBuf, PathBuf)> },
     /// (original path, path inside the Recycle Bin)
-    Recycled { pairs: Vec<(PathBuf, PathBuf)> },
+    Recycled { pairs: Vec<(PathBuf, PathBuf)>, recycle_only: bool },
     /// "Flatten folder" on `dir`.
     Flattened { dir: PathBuf, rec: crate::ops::Flattened },
     /// One run of the folder organizer (all its moves, renames and recycled files).
     Organized { rec: crate::organizer::Record },
 }
 
-static HISTORY: Mutex<History> = Mutex::new(History { undo: Vec::new(), redo: Vec::new(), pending: None });
+static HISTORY: Mutex<History> = Mutex::new(History { undo: Vec::new(), redo: Vec::new(), pending: None, pending_strict: false });
 const MAX: usize = 50;
 
 #[derive(Default)]
@@ -36,6 +36,7 @@ struct History {
     undo: Vec<UndoOp>,
     redo: Vec<UndoOp>,
     pending: Option<Replay>,
+    pending_strict: bool, // bFile: even a partial restore must keep the F8 policy.
 }
 
 #[derive(Clone, Copy)]
@@ -71,7 +72,8 @@ impl History {
             Replay::Redo => self.redo.pop()?,
             Replay::Superseded => return None,
         };
-        if matches!(op, UndoOp::Recycled { .. }) {
+        if let UndoOp::Recycled { recycle_only, .. } = &op {
+            self.pending_strict = *recycle_only;
             self.pending = Some(action);
         } else if matches!(action, Replay::Redo) {
             self.push_undo(op.clone());
@@ -86,7 +88,7 @@ impl History {
         if pairs.is_empty() {
             return;
         }
-        let op = UndoOp::Recycled { pairs };
+        let op = UndoOp::Recycled { pairs, recycle_only: self.pending_strict };
         match action {
             Some(Replay::Undo) => self.redo.push(op),
             Some(Replay::Redo) => self.push_undo(op),
@@ -154,7 +156,7 @@ pub fn last_made(path: &std::path::Path) -> bool {
 
 fn top_made(stack: &[UndoOp], path: &std::path::Path) -> bool {
     match stack.last() {
-        Some(UndoOp::Transferred { pairs, .. } | UndoOp::Recycled { pairs }) => pairs.iter().any(|(_, made)| made == path),
+        Some(UndoOp::Transferred { pairs, .. } | UndoOp::Recycled { pairs, .. }) => pairs.iter().any(|(_, made)| made == path),
         _ => false,
     }
 }
@@ -169,21 +171,32 @@ mod tests {
     }
 
     #[test]
+    fn commander_recycle_stays_strict_across_partial_restore_and_redo() {
+        let mut h = History::default();
+        let one = recycled("one", "$RA");
+        h.push(UndoOp::Recycled { pairs: vec![one.clone(), recycled("two", "$RB")], recycle_only: true });
+        for action in [Replay::Undo, Replay::Redo, Replay::Undo] {
+            assert!(matches!(h.begin(action), Some(UndoOp::Recycled { recycle_only: true, .. })));
+            h.finish(vec![one.clone()]);
+        }
+    }
+
+    #[test]
     fn a_second_undo_uses_the_new_bin_entry_and_only_items_actually_moved() {
         let mut h = History::default();
         let a = recycled("one", "$RA");
         let b = recycled("two", "$RB");
         let c = recycled("one", "$RC");
-        h.push(UndoOp::Recycled { pairs: vec![a.clone(), b] });
+        h.push(UndoOp::Recycled { recycle_only: false, pairs: vec![a.clone(), b] });
         h.begin(Replay::Undo).unwrap();
         assert!(h.begin(Replay::Redo).is_none());
         // The second path was occupied. The shell cannot tell us where it went.
         h.finish(vec![a.clone()]);
-        let Some(UndoOp::Recycled { pairs }) = h.begin(Replay::Redo) else { panic!() };
+        let Some(UndoOp::Recycled { pairs, .. }) = h.begin(Replay::Redo) else { panic!() };
         assert_eq!(pairs, vec![a]);
         assert!(h.begin(Replay::Undo).is_none());
         h.finish(vec![c.clone()]);
-        let Some(UndoOp::Recycled { pairs }) = h.begin(Replay::Undo) else { panic!() };
+        let Some(UndoOp::Recycled { pairs, .. }) = h.begin(Replay::Undo) else { panic!() };
         assert_eq!(pairs, vec![c]);
         h.finish(Vec::new());
         assert!(h.begin(Replay::Redo).is_none(), "a failed restore cannot delete a replacement");
@@ -193,7 +206,7 @@ mod tests {
     fn a_failed_redelete_does_not_undo_a_consumed_bin_entry() {
         let mut h = History::default();
         let a = recycled("one", "$RA");
-        h.push(UndoOp::Recycled { pairs: vec![a.clone()] });
+        h.push(UndoOp::Recycled { recycle_only: false, pairs: vec![a.clone()] });
         h.begin(Replay::Undo).unwrap();
         h.finish(vec![a]);
         h.begin(Replay::Redo).unwrap();
@@ -205,7 +218,7 @@ mod tests {
     fn a_new_edit_during_restore_still_clears_redo() {
         let mut h = History::default();
         let a = recycled("one", "$RA");
-        h.push(UndoOp::Recycled { pairs: vec![a.clone()] });
+        h.push(UndoOp::Recycled { recycle_only: false, pairs: vec![a.clone()] });
         h.begin(Replay::Undo).unwrap();
         h.push(UndoOp::Created { path: "another".into() });
         h.finish(vec![a]);
@@ -234,7 +247,7 @@ mod tests {
     fn the_undo_button_of_a_card_needs_its_own_record_on_top_of_the_stack() {
         let made = PathBuf::from(r"C:\rf-test-card\made.bin");
         let copy = UndoOp::Transferred { kind: Transfer::Copy, pairs: vec![(PathBuf::from(r"C:\rf-test-card\src.bin"), made.clone())] };
-        let bin = UndoOp::Recycled { pairs: vec![(PathBuf::from(r"C:\rf-test-card\gone.bin"), PathBuf::from(r"C:\$Recycle.Bin\S-1\$R123.bin"))] };
+        let bin = UndoOp::Recycled { recycle_only: false, pairs: vec![(PathBuf::from(r"C:\rf-test-card\gone.bin"), PathBuf::from(r"C:\$Recycle.Bin\S-1\$R123.bin"))] };
         assert!(!top_made(&[], &made), "an empty stack");
         assert!(top_made(&[copy.clone()], &made));
         assert!(!top_made(&[copy.clone()], std::path::Path::new(r"C:\rf-test-card\src.bin")), "the source is not what the copy made");
@@ -308,7 +321,7 @@ fn undo_op(op: UndoOp, cx: &mut App) {
                 crate::status_center::transfer_replayed(cx, Transfer::Move, items, dir, names);
             }
         }
-        UndoOp::Recycled { pairs } => {
+        UndoOp::Recycled { pairs, .. } => {
             let mut replay = RecycleReplay::default();
             let n = pairs.len();
             crate::status_center::start(cx, format!("{} {}", t!("Geri dönüşüm kutusundan geri yükleniyor:"), crate::i18n::items(n)), move |t| {
@@ -357,8 +370,14 @@ pub fn redo(cx: &mut App) {
                 crate::status_center::transfer_replayed(cx, kind, items, dir, names);
             }
         }
-        UndoOp::Recycled { pairs } => {
-            crate::status_center::delete_ex(cx, pairs.into_iter().map(|(orig, _)| orig).collect(), false, DeleteHistory::Redo(RecycleReplay::default()))
+        UndoOp::Recycled { pairs, recycle_only } => {
+            let paths = pairs.into_iter().map(|(orig, _)| orig).collect();
+            let history = DeleteHistory::Redo(RecycleReplay::default());
+            if recycle_only {
+                crate::status_center::commander_recycle(cx, paths, history);
+            } else {
+                crate::status_center::delete_ex(cx, paths, false, history);
+            }
         }
         UndoOp::Flattened { dir, rec } => {
             let name = rf_core::history::display_name(&dir);

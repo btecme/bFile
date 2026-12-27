@@ -1473,6 +1473,8 @@ pub struct Settings {
     /// Total Commander's keys in the file list: F5 copies and F6 moves the selection to the other pane, F7 makes a folder, Insert
     /// marks the item under the keyboard and steps on. Off: F5 refreshes and F6 switches panes, as before.
     pub tc_keys: bool,
+    /// bFile: independent presentation, not the upstream shortcut preference.
+    pub commander_mode: bool,
     /// With `tc_keys`: F5, F6 and F8 (Delete) first show Total Commander's question: the items, and for a copy or a move the target
     /// folder in a box that can be edited. Off: they act at once, as before.
     pub tc_confirm_ops: bool,
@@ -2574,6 +2576,7 @@ impl Default for Settings {
             backspace_to_parent: false,
             this_pc_opens_home: true,
             tc_keys: false,
+            commander_mode: false,
             tc_arrows_unmark: false,
             tc_confirm_ops: false,
             ctrl_number_tabs: true,
@@ -3683,6 +3686,15 @@ mod bfile_shell_boundary_tests {
         assert!(!s.catch_explorer_windows);
         assert!(!s.shell_desktop_cover && !s.shell_hide_taskbar && !s.shell_taskbar_fully_hidden);
         assert!(!s.shell_win_key && !s.shell_own_switcher && !s.shell_tray_host && !s.shell_volume_keys);
+    }
+
+    #[test]
+    fn commander_is_independent_of_existing_shortcuts() {
+        let mut s = Settings::parse_lenient("tc_keys = true\ntc_confirm_ops = false\n").unwrap();
+        assert!(!Settings::default().commander_mode && !s.commander_mode);
+        s.commander_mode = true;
+        let restored = Settings::parse_lenient(&toml::to_string(&s).unwrap()).unwrap();
+        assert!(restored.commander_mode && restored.tc_keys && !restored.tc_confirm_ops);
     }
 
     #[test]

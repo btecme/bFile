@@ -2330,11 +2330,28 @@ pub(crate) fn delete_ex(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent:
     });
 }
 
+/// Commander F8, called only after its named-item confirmation. Never escalates to permanent deletion.
+pub(crate) fn commander_recycle(cx: &mut App, paths: Vec<std::path::PathBuf>, history: DeleteHistory) {
+    if paths.is_empty() {
+        return;
+    }
+    cx.defer(move |cx| {
+        crate::workspace::release_paths(&paths, cx);
+        delete_now_with_policy(cx, paths, false, history, true);
+    });
+}
+
 fn delete_now(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, history: DeleteHistory) {
+    delete_now_with_policy(cx, paths, permanent, history, false);
+}
+
+fn delete_now_with_policy(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, history: DeleteHistory, recycle_only: bool) {
     let record = matches!(history, DeleteHistory::Record);
     // a pinned folder that is deleted leaves the sidebar (its question was answered before this)
-    for p in &paths {
-        crate::places::pins_follow(cx, p, None);
+    if !recycle_only {
+        for p in &paths {
+            crate::places::pins_follow(cx, p, None);
+        }
     }
     let title = if permanent {
         format!("{} {}", t!("Kalıcı olarak siliniyor:"), named(&paths))
@@ -2349,9 +2366,16 @@ fn delete_now(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, his
     let marker = mark.clone();
     let listed = paths.clone();
     let deleted = paths.clone();
+    let recycled_pins = recycle_only.then(|| Arc::new(std::sync::Mutex::new(Vec::<std::path::PathBuf>::new())));
+    let completed_pins = recycled_pins.clone();
     let (reread, noted) = reread_after();
     let on_done: OnDone = Box::new(move |_, cx: &mut App| {
         reread(cx);
+        if let Some(completed_pins) = completed_pins {
+            for p in std::mem::take(&mut *completed_pins.lock().unwrap()) {
+                crate::places::pins_follow(cx, &p, None);
+            }
+        }
         crate::disk_usage::forget_deleted(cx, deleted.clone());
         // what was deleted leaves the tags (only what is really gone: a part that failed keeps its tags)
         crate::tags::forget_deleted(cx, deleted);
@@ -2364,7 +2388,13 @@ fn delete_now(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, his
         // the preview pane lets go of a file it shows from these first (issue 1134, see `release_paths`)
         rf_win::preview_host::release_paths(&paths, std::time::Duration::from_secs(2));
         // permanent: our parallel delete (the shell takes what it can't); recycle bin: the shell
-        let r = if permanent && fast {
+        let r = if recycle_only {
+            // Deliberately ignore speed preferences: this path cannot call the permanent-capable shell fallback.
+            #[cfg(windows)]
+            { rf_win::fastrecycle::recycle_only(&paths, &t) }
+            #[cfg(not(windows))]
+            { Err(anyhow::anyhow!("Commander recycling requires Windows.")) }
+        } else if permanent && fast {
             rf_win::fastdelete::delete_permanent(&paths, t.clone(), rf_win::fastdelete::threads_for(&paths))
         } else if !permanent && fast_bin {
             // the Recycle Bin by renaming where that is sure (rf_win::fastrecycle: 20,000 files in a moment instead of ~47 s); the
@@ -2383,12 +2413,15 @@ fn delete_now(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, his
             fileops::delete_tracked(&paths, permanent, t.clone())
         };
         let pairs = t.results.lock().unwrap().clone();
+        if let Some(recycled_pins) = recycled_pins {
+            *recycled_pins.lock().unwrap() = pairs.iter().map(|(original, _)| original.clone()).collect();
+        }
         if let DeleteHistory::Redo(mut replay) = history {
             // Each delete allocates new bin names, even for the same paths.
             replay.moved(pairs);
         } else if record && !permanent && !pairs.is_empty() {
             *marker.lock().unwrap() = pairs.first().map(|(_, bin)| bin.clone());
-            crate::undo::push(crate::undo::UndoOp::Recycled { pairs });
+            crate::undo::push(crate::undo::UndoOp::Recycled { pairs, recycle_only });
         }
         r
     }, Some(on_done));

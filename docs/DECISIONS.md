@@ -25,3 +25,14 @@ Omit other UI catalogs from the executable. This reduces embedded data, not nece
 ### 6. Review stable releases before adoption
 
 Watch upstream main, compare stable tags on a test branch and merge only after human review. Check for slower browsing and transfers as well as unsafe deletes, new permissions and network calls. Review can delay fixes, so prioritize security advisories. Evidence: [update procedure](UPSTREAM.md), read-only diff tool and verified inclusion of both oversized-file fixes in v1.3.4. Principle: [Automate What Should Exist](https://www.b-tec.org/first-principles#automate-what-should-exist).
+
+### 7. Make Commander a temporary workspace
+
+Two independent folder views leave the normal tabs, selection and layout alone.
+The views, key interceptor and JetBrains Mono registration are created only on entry.
+This costs extra memory and directory reads while active. Only visible rows are
+drawn. Actions require a current listing; a refresh invalidates pending confirmations.
+F8 refuses items the existing fast Recycle Bin engine cannot safely recycle instead
+of offering permanent deletion. Evidence: Commander model and strict recycle tests;
+Windows input latency and off-mode cost not measured yet. Principle:
+[Prefer Simplicity, Not Simplism](https://www.b-tec.org/first-principles#prefer-simplicity-not-simplism).

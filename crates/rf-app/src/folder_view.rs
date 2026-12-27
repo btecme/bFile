@@ -2228,6 +2228,13 @@ fn reread_is_hard(location: &Location, has_error: bool) -> bool {
 }
 
 impl FolderView {
+    // bFile: no acting on an old row during a soft reload or an asynchronous re-sort.
+    pub(crate) fn commander_stamp(&self) -> Option<(u64, u64, u64)> {
+        (!self.loading && self.error.is_none() && self.soft_pending.is_none() && self.view_task.is_none()
+            && matches!(self.location(), Location::Path(_)))
+            .then_some((self.generation, self.entries_gen, self.view_gen))
+    }
+
     pub fn new(location: Location, places: Entity<Places>, images: Entity<ImageCache>, cx: &mut Context<Self>) -> Self {
         // bFile: restored sessions and old links cannot expose excluded add-on pages.
         let location = if !crate::addons::ENABLED && (matches!(&location, Location::Downloads) || location.cloud_address().is_some()) { Location::Home } else { location };
