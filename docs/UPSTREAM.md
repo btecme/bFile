@@ -32,7 +32,7 @@ Never merge or publish unattended. See [the feature and network audit](BFILE-AUD
    serialized setting keys. Do not publish an ordinary unstaged cargo build.
    Run `cargo test --locked -p rf-core -p rf-i18n --lib` and
    `cargo test --locked -p rf-settings --lib bfile_shell_boundary_tests`
-   in that tree. Keep unrelated upstream tests and investigate changed expectations.
+   and run `cargo test --locked -p rf-i18n --test english_only` in that tree. Keep unrelated upstream tests and investigate changed expectations.
 5. Commit to the test branch only. From the clean repository root on Windows x64
    run `pwsh -File ./build.ps1`, or manually dispatch **Portable x64** on that ref.
    Require the focused Windows tests, release link, six PE identity checks, ZIP
@@ -48,7 +48,11 @@ Never merge or publish unattended. See [the feature and network audit](BFILE-AUD
   upstream data, no shell registration, no automatic updater/add-on traffic.
   Compare AppUserModelIDs, mutexes, pipes, notifications, icons, splash, title,
   settings and every helper. Launch both, open a second folder, close and restart.
-  Check the default Windows locale, fallback English and language switching.
+  Test on Turkish and another non-English Windows installation, including an
+  imported Turkish settings file. Require English on launch, restart, preview,
+  helper confirmations and errors. No language selector, Turkish fallback or
+  "English label unavailable" placeholder. Do not translate filenames, external
+  messages or Windows-owned controls. Check credits separately from branding.
 - Verify every retained feature in BFILE-AUDIT.md, including dragging tabs between
   windows, both panes, Space previews, shortcut edits, settings reset, archive
   edits, local theme, Dock alongside Explorer, elevated copy and Ferry. Search

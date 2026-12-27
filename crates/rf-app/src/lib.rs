@@ -1208,6 +1208,10 @@ fn run_ui(interface: rf_ui::Interface, launch: impl FnOnce(&mut App) + 'static) 
 }
 
 pub fn main() {
+    // bFile: initialize shared error and formatting translators before helper dispatch.
+    rf_i18n::set(rf_i18n::Lang::En);
+    rf_win::tr::set_translator(rf_i18n::t);
+    rf_archive::tr::set_translator(rf_i18n::t);
     // (a Dock started in a process group of its own passed "Ctrl+C off" on to every cmd it opened, issue 3318)
     #[cfg(windows)]
     rf_win::shell_switch::allow_ctrl_c();

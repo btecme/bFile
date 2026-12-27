@@ -1,7 +1,6 @@
 //! The guard's only UI: one message box, in the Windows display language (Turkish or English).
 //! NOT RUN by the author of this crate (it opens a window).
 
-use windows::Win32::Globalization::GetUserDefaultUILanguage;
 use windows::Win32::UI::WindowsAndMessaging::{MB_ICONWARNING, MB_OK, MB_SETFOREGROUND, MessageBoxW};
 use windows::core::PCWSTR;
 
@@ -13,9 +12,7 @@ use crate::sys::Ui;
 pub struct RealUi;
 
 fn lang() -> Lang {
-    // SAFETY: a plain query. The primary language is the low 10 bits; Turkish is 0x1f.
-    let id = unsafe { GetUserDefaultUILanguage() };
-    if id & 0x3ff == 0x1f { Lang::Tr } else { Lang::En }
+    Lang::En // bFile: same language as the main process.
 }
 
 impl Ui for RealUi {

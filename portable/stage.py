@@ -4,6 +4,9 @@ import re
 import shutil
 import subprocess
 import tempfile
+import sys
+
+sys.dont_write_bytecode = True  # keep repeated clean-tree builds clean
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,13 +77,6 @@ def rust(path, source):
     return lexer.sub(edit, source)
 
 
-def fnv(key):
-    value = 0x811c9dc5
-    for byte in key.encode():
-        value = (value ^ byte) * 0x01000193 & 0xffffffff
-    return f"{value:08x}"
-
-
 def stage():
     (ROOT / "target").mkdir(exist_ok=True)
     dest = Path(tempfile.mkdtemp(prefix="bf-", dir=ROOT / "target"))
@@ -101,28 +97,9 @@ def stage():
                 changed[rel] = "runtime literals / PE resources"
 
     app = dest / "crates/rf-app"
-    locales = app / "locales"
-    source = locales / "_source.json"
-    rows = json.loads(source.read_text(encoding="utf8"))
-    ids = {}
-    for row in rows:
-        before = row["id"]
-        for key in ("key", "tr", "en"):
-            if isinstance(row.get(key), str):
-                row[key] = replace(row[key])
-        row["id"] = ids[before] = fnv(row["key"])
-    if len(set(ids.values())) != len(ids):
-        raise ValueError("Branded translation ID collision")
-    source.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf8")
-    for path in locales.glob("*.json"):
-        changed[path.relative_to(dest).as_posix()] = "translated branding / FNV keys"
-        if path == source:
-            continue
-        data = json.loads(path.read_text(encoding="utf8"))
-        new = {ids.get(k, k): replace(v) for k, v in data.items()}
-        if len(data) != len(new) or any(legacy.search(v) for v in new.values()):
-            raise ValueError(path.name)
-        path.write_text(json.dumps(new, ensure_ascii=False), encoding="utf8")
+    # No edits to upstream language catalogs. Only English is included in release builds.
+    from check_english import verify
+    verify(dest, lexer, legacy, brand)
     for old, new in {
         "rustyfiles.ico": brand["ICON"], "directlook.ico": brand["LOOK_ICON"],
         "rustyfiles-small.svg": brand["MARK"], "rustyfiles.svg": brand["MARK"],

@@ -92,7 +92,7 @@ impl Viewer for FontViewer {
                 div()
                     .font_family(info.family.clone())
                     .text_size(px(28.))
-                    .child("AaBbCcÇçDdEeFfGgĞğHhIıİiJjKkLlMmNnOoÖöPpRrSsŞşTtUuÜüVvYyZz 0123456789"),
+                    .child("AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz 0123456789"),
             );
         for size in SIZES {
             col = col.child(
@@ -107,7 +107,7 @@ impl Viewer for FontViewer {
                             .text_size(px(*size))
                             .whitespace_nowrap()
                             .overflow_hidden()
-                            .child("Pijamalı hasta yağız şoföre çabucak güvendi. The quick brown fox jumps over the lazy dog."),
+                            .child("The quick brown fox jumps over the lazy dog."),
                     ),
             );
         }

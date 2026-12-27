@@ -575,12 +575,11 @@ fn save_shortcut_com(path: &Path, d: &crate::ShortcutDetails) -> windows::core::
 /// Asks, in the helper's own window, whether a shortcut shared by all users may start something else from now on. Turkish or Russian
 /// when Windows' display language is one of them, else English (the helper carries no translations).
 fn confirm_shortcut_change(path: &Path, old_target: &str, old_args: &str, target: &str, args: &str, dir: &str) -> bool {
-    use windows::Win32::Globalization::GetUserDefaultUILanguage;
     use windows::Win32::UI::WindowsAndMessaging::{
         IDYES, MB_DEFBUTTON2, MB_ICONWARNING, MB_SETFOREGROUND, MB_SYSTEMMODAL, MB_TOPMOST, MB_YESNO, MessageBoxW,
     };
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let lang = unsafe { GetUserDefaultUILanguage() } & 0x3FF;
+    let lang = 0x09_u16; // bFile: English confirmation, independent of Windows.
     let turkish = lang == 0x1F;
     let russian = lang == 0x19;
     let line = |t: &str, a: &str| if a.is_empty() { t.to_string() } else { format!("{t} {a}") };
@@ -637,11 +636,10 @@ fn public_desktop() -> Option<PathBuf> {
 /// Asks, in the helper's own window, whether these items of the desktop every account shares may be deleted for good. Turkish or Russian
 /// when Windows' display language is one of them, else English (the helper carries no translations).
 fn confirm_shared_delete(names: &[String]) -> bool {
-    use windows::Win32::Globalization::GetUserDefaultUILanguage;
     use windows::Win32::UI::WindowsAndMessaging::{
         IDYES, MB_DEFBUTTON2, MB_ICONWARNING, MB_SETFOREGROUND, MB_SYSTEMMODAL, MB_TOPMOST, MB_YESNO, MessageBoxW,
     };
-    let lang = unsafe { GetUserDefaultUILanguage() } & 0x3FF;
+    let lang = 0x09_u16; // bFile: English confirmation, independent of Windows.
     let turkish = lang == 0x1F;
     let russian = lang == 0x19;
     let mut list: String = names.iter().take(12).map(|n| format!("\n  {n}")).collect();
@@ -818,11 +816,10 @@ fn id_of(node: u32) -> String {
 /// (which can cut a write short) or an enable (which can undo an administrator's choice) is never done on the caller's word alone
 /// (a private security report, 2026-12-18). `stop` is a drive letter for a stop, `None` for an enable of `what`.
 fn confirm_usb(stop: Option<char>, what: &str) -> bool {
-    use windows::Win32::Globalization::GetUserDefaultUILanguage;
     use windows::Win32::UI::WindowsAndMessaging::{
         IDYES, MB_DEFBUTTON2, MB_ICONWARNING, MB_SETFOREGROUND, MB_SYSTEMMODAL, MB_TOPMOST, MB_YESNO, MessageBoxW,
     };
-    let lang = unsafe { GetUserDefaultUILanguage() } & 0x3FF;
+    let lang = 0x09_u16; // bFile: English confirmation, independent of Windows.
     let (title, text) = match (lang, stop) {
         (0x19, Some(l)) => ("rustyfiles — помощник администратора", format!("Принудительно остановить USB-диск {l}:?\n\nФайлы, которые сейчас записываются на него, могут быть потеряны. Если вы этого не просили, нажмите «Нет».")),
         (0x19, None) => ("rustyfiles — помощник администратора", format!("Снова включить это USB-устройство?\n\n  {what}\n\nЕсли вы этого не просили, нажмите «Нет».")),

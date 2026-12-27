@@ -2450,7 +2450,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             theme: ThemePref::System,
-            language: Lang::System,
+            language: Lang::En, // bFile: do not inherit Windows display language.
             default_view: DefaultView::Adaptive,
             default_row_size: 1,
             default_grid_size: 2,

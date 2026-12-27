@@ -20,6 +20,7 @@ try {
     Push-Location $src
     try {
         cargo test --locked --target $target -p rf-core -p rf-i18n -p rf-settings --lib
+        cargo test --locked --target $target -p rf-i18n --test english_only
         cargo test --locked --target $target -p rf-win --lib -- bfile_safety fastcopy::tests::moves_on_one_volume_rename_and_merge fileops::tests::without_a_shell_a_permanent_delete portable::tests --test-threads=1
         cargo test --locked --target $target -p rf-app --lib -- bfile_exclusion_tests upstream_promotions_and_self_updates_stay_disabled saved_shortcuts_keep_their_action_names brand::tests --test-threads=1
         cargo build --locked --release --target $target @packages

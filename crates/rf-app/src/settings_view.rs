@@ -19,7 +19,6 @@ use crate::gpui_platform_windows::hybrid;
 
 use crate::fluent_menu::{self, Item, Menu, MenuIcon};
 use crate::select_box::{Choice, select_box};
-use crate::i18n::Lang;
 use crate::settings::{
     self, AnimPref, BackdropPref, ClickPref, DatePref, DefaultView, DeletePref, DialogPlacement, FolderAnimPref, IconThemePref, IdePref, PlaceholderIconsPref,
     ProgramCommands, RendererPref, Settings, StartupPref, ThemePref,
@@ -2196,32 +2195,8 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     // (on Linux "System" is the date and time format of the user's locale: rf_linux::datefmt)
     #[cfg(target_os = "linux")]
     let date_help = t!("Uygulama: yakın zamanlar \"5 dakika önce\", eskileri sistemin biçiminde; Sistem: her zaman sistemin tarih ve saat biçimi; Evrensel: 2026-11-05 13:45");
-    let lang_help = s.language.resolve().is_rtl().then(|| {
-        t!("Sağdan sola yerleşim yeni: bazı yerler henüz soldan sağa okunabilir.")
-    });
+    // bFile: date and size formats remain adjustable, interface language does not.
     let mut v = vec![
-        card(
-            p,
-            L::Languages,
-            t!("Dil"),
-            lang_help,
-            dropdown(
-                "lang",
-                p,
-                s.language,
-                std::iter::once((Lang::System, t!("Sistem ayarını kullan").to_string()))
-                    .chain(Lang::all().into_iter().map(|l| {
-                        let label = if l.is_rtl() {
-                            format!("{} (beta)", l.native_name())
-                        } else {
-                            l.native_name().to_string()
-                        };
-                        (l, label)
-                    }))
-                    .collect(),
-                |s, v| s.language = v,
-            ),
-        ),
         card(
             p,
             L::CalendarClock,

@@ -8,7 +8,7 @@
 //!
 //! A locale file maps ids to text: the id of a key is its FNV-1a 32 hash in hex
 //! (`locales/_source.json` lists every key with its id; `scripts/i18n_check.py` checks files).
-//! A missing text falls back to English, then to the Turkish source.
+//! bFile ships English only. The original multi-language resolver is retained for unit tests.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU16, Ordering};
@@ -26,9 +26,9 @@ pub mod i18n_en;
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Lang {
     /// Follow the Windows UI language.
-    #[default]
     System,
     Tr,
+    #[default]
     En,
     Other(u16),
 }
@@ -45,6 +45,10 @@ impl Lang {
     }
 
     pub fn from_code(code: &str) -> Lang {
+        // bFile: only upstream unit tests exercise other locales.
+        #[cfg(not(test))]
+        { let _ = code; return Lang::En; }
+        #[cfg(test)]
         match code {
             "system" => Lang::System,
             "tr" | "tr-TR" => Lang::Tr,
@@ -55,6 +59,10 @@ impl Lang {
 
     /// `System` resolved to a concrete language.
     pub fn resolve(self) -> Lang {
+        // bFile: only upstream unit tests exercise other locales.
+        #[cfg(not(test))]
+        { return Lang::En; }
+        #[cfg(test)]
         match self {
             Lang::System => system_lang(),
             other => other,
@@ -78,11 +86,17 @@ impl Lang {
     /// languages are included as opt-in choices now that GPUI draws RTL glyph runs right to left
     /// (issue 2481, discussion 4246); the layout itself is still left to right.
     pub fn all() -> Vec<Lang> {
-        let mut v = vec![Lang::Tr, Lang::En];
-        let mut others: Vec<Lang> = (0..LOCALES.len() as u16).map(Lang::Other).collect();
-        others.sort_by_key(|l| l.native_name().to_lowercase());
-        v.extend(others);
-        v
+        // bFile: only upstream unit tests exercise other locales.
+        #[cfg(not(test))]
+        { vec![Lang::En] }
+        #[cfg(test)]
+        {
+            let mut v = vec![Lang::Tr, Lang::En];
+            let mut others: Vec<Lang> = (0..LOCALES.len() as u16).map(Lang::Other).collect();
+            others.sort_by_key(|l| l.native_name().to_lowercase());
+            v.extend(others);
+            v
+        }
     }
 }
 
@@ -220,7 +234,7 @@ fn system_lang() -> Lang {
 }
 
 // 0 = Tr, 1 = En, 2 + i = LOCALES[i] (resolved; never System).
-static ACTIVE: AtomicU16 = AtomicU16::new(0);
+static ACTIVE: AtomicU16 = AtomicU16::new(1); // bFile: English even before first settings load.
 
 // IN A TEST BUILD the language a test sets is its own thread's (every test runs on a thread of its own): one test goes through all
 // the languages and loads every locale file, which takes long enough that tests comparing Turkish texts on other threads failed
@@ -380,11 +394,18 @@ pub fn key_id(key: &str) -> u32 {
     key.bytes().fold(0x811C_9DC5u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193))
 }
 
+// bFile: additional keys live outside upstream's translation catalogs.
+mod english_only;
+
+fn english(key: &str) -> Option<&'static str> {
+    english_only::EXTRA.iter().find_map(|&(k, v)| (key == k).then_some(v)).or_else(|| EN.get(key).copied())
+}
+
 /// Looks `key` up in the active non-Turkish language (None when missing).
 fn lookup(key: &str) -> Option<&'static str> {
     match active() {
         Lang::Tr | Lang::System => None,
-        Lang::En => EN.get(key).copied(),
+        Lang::En => english(key),
         Lang::Other(i) => table(i).and_then(|t| t.get(&key_id(key)).copied()).or_else(|| EN.get(key).copied()),
     }
 }
@@ -397,8 +418,9 @@ pub fn t(tr: &'static str) -> &'static str {
     match lookup(tr) {
         Some(s) => s,
         None => {
-            log::debug!("i18n: missing text for {tr:?}");
-            tr
+            log::warn!("i18n: missing text for {tr:?}");
+            // bFile: do not render untranslated static keys. Dynamic names use td().
+            if cfg!(test) { tr } else { "English label unavailable" }
         }
     }
 }

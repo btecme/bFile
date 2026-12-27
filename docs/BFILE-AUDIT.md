@@ -15,7 +15,7 @@ The old reduced front end is not in this branch.
 | Analysis and organization | Same folder sizes, disk usage, duplicates, tags, Git, Organizer, indexing, HyperSearch and quick search. |
 | Archives and conversion | Retain ZIP/7z/RAR/tar/ISO browsing, extraction, supported editing formats and media/document conversion. Archive scratch locations differ. |
 | Preview | Retain thumbnails, pane and Space/DirectLook preview engine. Companion and displayed name bFileLook; verify keyboard hooks beside installed upstream. |
-| Languages | Windows System default; upstream English fallback. English and Turkish source tables and 47 translated catalogs are processed together, including FNV key remapping. |
+| Languages | English only, including fresh profiles and imports. The language selector is removed. Non-English catalogs are available to upstream unit tests only; source catalogs stay untouched. System controls, input methods, filenames and third-party text retain their own language. |
 | Appearance | Existing local themes, HyperGlass, custom keyboard shortcuts, HyperMouse, brightness, standalone Dock/HyperIsland code retained. Placeholder artwork. Store-hosted themes unavailable. |
 | Connectivity | Ferry remains opt-in with upstream wire identifiers, separate settings. Existing remote file access retained. No sync added. |
 | Shell | Explorer remains shell. No default handler/Win+E interception, Explorer catch, desktop overlay, taskbar hiding, tray/icon takeover, shell-key/switcher/volume interception or Open/Save replacement. Related pages and setup prompts hidden. Shell guard and dialog DLL still packaged, not registered. |
@@ -49,6 +49,16 @@ Static inventory of application code; not a wire trace or OS allowlist.
 - Build only: GitHub Actions, github.com (rf-gpui, filmcraft, font-kit and xim-rs),
   crates.io index and static.crates.io, plus toolchain provisioning. No publishing.
 
+## English release gate
+
+Staging runs portable/check_english.py on the actual branded sources. It checks
+the English table, inline pairs, marked translation calls, settings navigation,
+selected direct UI literals and legacy names. Additional English pairs live in
+rf-i18n/src/english_only.rs. The integration test uses the shipping resolver,
+not the multilingual unit-test configuration. An unknown static label emits a
+warning and English diagnostic, not its Turkish key. The gate does not prove
+every dynamic error, macro expansion or Windows UI path: inspect those on a VM.
+
 ## Changed paths and reasons
 
 All paths below are relative to the repository root. See the generated
@@ -69,7 +79,7 @@ All paths below are relative to the repository root. See the generated
 - `.github/workflows/sign-test.yml` (+0/−85): Remove upstream automation or upstream-only issue, ownership and funding routing.
 - `.github/workflows/virustotal.yml` (+0/−116): Remove upstream automation or upstream-only issue, ownership and funding routing.
 - `.gitignore` (+1/−0): Ignore stale local build cache when switching branches.
-- `README.md` (+8/−697): Credit upstream and describe supported portable build only.
+- `README.md` (+9/−696): Credit upstream and describe supported portable build only.
 - `crates/rf-app/src/addons.rs` (+40/−0): Refuse catalog, acquisition, installation, discovery; add regression checks.
 - `crates/rf-app/src/addons_page.rs` (+6/−0): Block store entry, update checks and launch controls.
 - `crates/rf-app/src/archive_view.rs` (+2/−1): Use portable scratch for archive previews.
@@ -87,14 +97,15 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-app/src/hyperdrive.rs` (+8/−0): Disable cloud initialization and access.
 - `crates/rf-app/src/hyperdrive/transfer/temp.rs` (+2/−1): Isolate dormant transfer scratch.
 - `crates/rf-app/src/installer.rs` (+48/−48): Stop Velopack, update feeds, first-run takeover and promotions.
-- `crates/rf-app/src/lib.rs` (+12/−3): Guard startup registration and dialog activation.
+- `crates/rf-app/src/lib.rs` (+16/−3): Guard registration and dialogs; initialize English before dispatch.
+- `crates/rf-app/src/look/viewers/font.rs` (+2/−2): Use English sample text in the font viewer.
 - `crates/rf-app/src/ops.rs` (+2/−1): Use portable operation scratch.
 - `crates/rf-app/src/picker.rs` (+3/−2): Isolate picker scratch.
 - `crates/rf-app/src/preview_trace.rs` (+2/−1): Keep optional diagnostics portable.
 - `crates/rf-app/src/settings.rs` (+10/−6): Apply portable persistence and disable add-on preferences.
 - `crates/rf-app/src/settings_nav.rs` (+6/−2): Remove unavailable subpages from navigation and search.
 - `crates/rf-app/src/settings_transfer.rs` (+2/−0): Enforce isolation on imported settings.
-- `crates/rf-app/src/settings_view.rs` (+16/−87): Rework About and hide store, integration and update controls.
+- `crates/rf-app/src/settings_view.rs` (+17/−113): Rework About and hide store, integration, language and update controls.
 - `crates/rf-app/src/shell/cover.rs` (+3/−0): Prevent desktop takeover.
 - `crates/rf-app/src/shell/keylayer.rs` (+1/−1): Do not intercept Win+E.
 - `crates/rf-app/src/shell/taskbar_hide.rs` (+5/−0): Leave Windows taskbar alone.
@@ -103,10 +114,16 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-app/src/whats_new.rs` (+18/−4): Suppress automatic release pitches and excluded add-on cards.
 - `crates/rf-app/src/workspace.rs` (+2/−0): Handle restored disabled pages safely.
 - `crates/rf-archive/src/edit.rs` (+2/−1): Stage directory creation beside edited archive.
+- `crates/rf-elevate/src/win.rs` (+3/−6): Use English administrator confirmations irrespective of Windows.
+- `crates/rf-i18n/build.rs` (+2/−1): Exclude non-English catalogs from application binaries.
+- `crates/rf-i18n/src/english_only.rs` (+13/−0): Additional English UI pairs without catalog edits.
+- `crates/rf-i18n/src/lib.rs` (+33/−11): Pin loaded and resolved UI language and handle missing labels in English.
+- `crates/rf-i18n/tests/english_only.rs` (+32/−0): Test the production resolver and every English table entry.
 - `crates/rf-launcher/src/main.rs` (+4/−15): Start current executable directly, not Update.exe.
 - `crates/rf-linux/src/lib.rs` (+3/−0): Match platform gate for shared code.
-- `crates/rf-settings/src/lib.rs` (+69/−22): Isolate settings and scratch; normalize shell flags on load; test defaults and import.
+- `crates/rf-settings/src/lib.rs` (+70/−23): Isolate settings and scratch; default to English and normalize shell flags on load; test defaults and import.
 - `crates/rf-settings/src/merge.rs` (+4/−1): Test ordinary concurrent changes and policy filtering after load.
+- `crates/rf-shellguard/src/win/ui.rs` (+1/−4): Keep the guard dialog in English.
 - `crates/rf-win/src/bfile_fastcopy_tests.rs` (+139/−0): New tests of real copy and rename engine, locks, cancel, disk full and long paths.
 - `crates/rf-win/src/bfile_fileops_tests.rs` (+128/−0): New oversize, refusal, cancellation and attended deletion tests.
 - `crates/rf-win/src/default_fm.rs` (+15/−0): Refuse folder and archive registration changes.
@@ -381,57 +398,6 @@ and Ferry wire identifiers are intentionally not product display strings.
 - `crates/rf-win/src/weather.rs`
 - `crates/rf-win/src/window.rs`
 - `crates/rf-win/src/winkey/remote.rs`
-
-**translated branding / FNV keys** (48)
-
-- `crates/rf-app/locales/_source.json`
-- `crates/rf-app/locales/af.json`
-- `crates/rf-app/locales/ar.json`
-- `crates/rf-app/locales/be-BY.json`
-- `crates/rf-app/locales/bg.json`
-- `crates/rf-app/locales/ca.json`
-- `crates/rf-app/locales/cs-CZ.json`
-- `crates/rf-app/locales/da.json`
-- `crates/rf-app/locales/de-DE.json`
-- `crates/rf-app/locales/el.json`
-- `crates/rf-app/locales/en-GB.json`
-- `crates/rf-app/locales/es-419.json`
-- `crates/rf-app/locales/es-ES.json`
-- `crates/rf-app/locales/fa-IR.json`
-- `crates/rf-app/locales/fi-FI.json`
-- `crates/rf-app/locales/fil-PH.json`
-- `crates/rf-app/locales/fr-FR.json`
-- `crates/rf-app/locales/he-IL.json`
-- `crates/rf-app/locales/hi-IN.json`
-- `crates/rf-app/locales/hr-HR.json`
-- `crates/rf-app/locales/hu-HU.json`
-- `crates/rf-app/locales/hy-AM.json`
-- `crates/rf-app/locales/id-ID.json`
-- `crates/rf-app/locales/it-IT.json`
-- `crates/rf-app/locales/ja-JP.json`
-- `crates/rf-app/locales/ka.json`
-- `crates/rf-app/locales/km-KH.json`
-- `crates/rf-app/locales/ko-KR.json`
-- `crates/rf-app/locales/lt-LT.json`
-- `crates/rf-app/locales/lv-LV.json`
-- `crates/rf-app/locales/ms-MY.json`
-- `crates/rf-app/locales/nb-NO.json`
-- `crates/rf-app/locales/nl-NL.json`
-- `crates/rf-app/locales/pl-PL.json`
-- `crates/rf-app/locales/pt-BR.json`
-- `crates/rf-app/locales/pt-PT.json`
-- `crates/rf-app/locales/ro-RO.json`
-- `crates/rf-app/locales/ru-RU.json`
-- `crates/rf-app/locales/sk-SK.json`
-- `crates/rf-app/locales/sq-AL.json`
-- `crates/rf-app/locales/sr-Cyrl.json`
-- `crates/rf-app/locales/sv-SE.json`
-- `crates/rf-app/locales/ta.json`
-- `crates/rf-app/locales/th-TH.json`
-- `crates/rf-app/locales/uk-UA.json`
-- `crates/rf-app/locales/vi.json`
-- `crates/rf-app/locales/zh-Hans.json`
-- `crates/rf-app/locales/zh-Hant.json`
 
 **placeholder artwork** (10)
 

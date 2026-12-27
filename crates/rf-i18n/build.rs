@@ -34,7 +34,8 @@ fn locales() {
     // Each file is stored DEFLATED and opened when its language is first used: 13 MB of JSON took that much of the program, which is
     // read from the disk at every start (~2 ms a MB measured on 2026-12-20), and the download carried it for every language.
     let out_dir = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
-    let mut out = String::from("pub static LOCALES: &[(&str, &[u8])] = &[\n");
+    // bFile: non-English data is available for upstream unit tests only.
+    let mut out = String::from("#[cfg(not(test))]\npub static LOCALES: &[(&str, &[u8])] = &[];\n#[cfg(test)]\npub static LOCALES: &[(&str, &[u8])] = &[\n");
     for (code, path) in &found {
         use std::io::Write as _;
         let json = std::fs::read(path).expect("read a locale file");
