@@ -36,3 +36,15 @@ F8 refuses items the existing fast Recycle Bin engine cannot safely recycle inst
 of offering permanent deletion. Evidence: Commander model and strict recycle tests;
 Windows input latency and off-mode cost not measured yet. Principle:
 [Prefer Simplicity, Not Simplism](https://www.b-tec.org/first-principles#prefer-simplicity-not-simplism).
+
+### 8. Make the b-tec accent a default, not a forced theme
+
+Use b-tec cyan in new profiles, a darker teal on light surfaces, and one shared
+site bolt for the empty preview and About shortcut. Keep the saved Windows
+choice (including the original empty string), custom colors and theme folders.
+High contrast takes precedence over branding. Drive meters retain their original
+palette and warning threshold; Commander retains its own colors and type size.
+Cost: two icon variants and a Windows contrast notification on the existing
+accent watcher. Evidence: settings round trips, palette tests and the
+[contrast checks](BFILE-AUDIT.md#interface-branding). Principle:
+[Design for Independence](https://www.b-tec.org/first-principles#design-for-independence).

@@ -1434,7 +1434,7 @@ impl PropsView {
         let bytes = |n: u64| crate::preview::size_and_bytes(n);
         let swatch = |c: Hsla| div().size(px(12.)).rounded(px(3.)).bg(c).flex_shrink_0();
         let full = frac > 0.9;
-        let used_color = if full { p.danger } else { p.accent };
+        let used_color = if full { p.danger } else { p.drive_accent() };
         let mut out = vec![card(
             p,
             vec![

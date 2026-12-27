@@ -39,7 +39,7 @@ impl SettingsExt for Settings {
         rf_win::shell::set_terminal(&self.terminal_path, &self.terminal_profile, argument_list(&self.terminal_arguments));
         rf_win::git_program::set(&self.git_path);
         rf_win::drives::set_hidden(rf_win::drives::mask_of_letters(&self.hidden_drives));
-        // (a text that is no colour is no colour: Windows' accent)
+        crate::branding::sync(self); // bFile: keep Windows and custom choices intact.
         rf_win::accent::set_override(rf_win::accent::parse_hex(&self.accent_color));
         // (before the tray icon is added at the start, so it is added with the chosen app icon and not swapped a moment later: issue 1721)
         rf_win::tray::set_icon_file(self.app_icon.as_deref());
@@ -1564,8 +1564,8 @@ dock_own_notifications = 3
         assert_eq!(Settings::default().dock_magnify, DockMagnify::Full);
         // the user's own programs for a kind of file: none at first, and a list comes back from the file as it was written
         assert!(Settings::default().open_rules.is_empty());
-        // the accent: Windows' own until the user writes a colour, and a text that is no colour is none
-        assert!(Settings::default().accent_color.is_empty());
+        // bFile: Windows is still the empty string in existing settings.
+        assert_eq!(Settings::default().accent_color, super::BTEC_ACCENT);
         assert_eq!(Settings::parse_lenient("accent_color = '#F7630C'\n").unwrap().accent_color, "#F7630C");
         assert_eq!(rf_win::accent::parse_hex(&Settings::parse_lenient("accent_color = 'turuncu'\n").unwrap().accent_color), None);
         let rule = rf_core::openrules::OpenRule { exts: vec!["dll".into(), "sys".into()], programs: vec![r"C:\Araçlar\dnSpy.exe".into()], double_click: false };

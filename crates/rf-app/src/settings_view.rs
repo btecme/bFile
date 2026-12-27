@@ -631,9 +631,9 @@ pub fn open_page(page: Page, cx: &mut App) {
     open_place(nav::from_old(page), cx);
 }
 
-#[cfg(windows)]
-pub(crate) fn open_addons(window: &mut Window, cx: &mut App) {
-    open_page(Page::Addons, cx);
+// bFile: direct links should not land behind a previous Settings search.
+pub(crate) fn open_direct(page: Page, window: &mut Window, cx: &mut App) {
+    open_page(page, cx);
     if let Some(search) = ui(cx).search.clone() {
         search.update(cx, |s, cx| s.set_value("", window, cx));
     }
@@ -642,6 +642,11 @@ pub(crate) fn open_addons(window: &mut Window, cx: &mut App) {
             scroll.set_offset(Point::default());
         }
     });
+}
+
+#[cfg(windows)]
+pub(crate) fn open_addons(window: &mut Window, cx: &mut App) {
+    open_direct(Page::Addons, window, cx);
 }
 
 /// Opens a place of Settings. A category with one sub-page opens that sub-page (it has no list of cards).
@@ -3053,12 +3058,16 @@ pub(crate) fn accent_answer(text: &str) -> Result<String, String> {
     rf_win::accent::parse_hex(text).map(rf_win::accent::to_hex).ok_or_else(|| t!("Rengi #RRGGBB biçiminde yazın, örneğin #F7630C.").to_string())
 }
 
-/// The accent colour: Windows' own, one of a few, or any colour written as #RRGGBB.
+/// bFile: the default, Windows, a swatch or a custom hex colour.
 fn accent_card(p: &Palette, s: &Settings) -> AnyElement {
     let current = rf_win::accent::parse_hex(&s.accent_color);
     let chip = |id: &'static str, label: &'static str, on: bool, p: &Palette| {
         div()
             .id(id)
+            .role(Role::Button)
+            .aria_label(label)
+            .aria_selected(on)
+            .tab_index(0)
             .h(px(28.))
             .px_3()
             .flex()
@@ -3072,7 +3081,12 @@ fn accent_card(p: &Palette, s: &Settings) -> AnyElement {
             .hover(|d| d.bg(p.pressed))
             .child(label)
     };
-    let mut row = h_flex().flex_wrap().gap_2().items_center().justify_end().child(chip("accent-windows", t!("Windows'un rengi"), current.is_none(), p).on_click(|_, _, cx| settings::update(cx, |s| s.accent_color.clear())));
+    let branded = s.accent_color == settings::BTEC_ACCENT;
+    let mut row = h_flex().flex_wrap().gap_2().items_center().justify_end()
+        .child(chip("accent-btec", "b-tec cyan", branded, p)
+            .on_click(|_, _, cx| settings::update(cx, |s| s.accent_color = settings::BTEC_ACCENT.into())))
+        .child(chip("accent-windows", "Use Windows accent", !branded && current.is_none(), p)
+            .on_click(|_, _, cx| settings::update(cx, |s| s.accent_color.clear())));
     // the swatches as one block: on a narrow window they go down a line together, not one by one (Discord, 2026-12-01: "the accent
     // colour row wraps too much")
     let mut swatches = h_flex().flex_shrink_0().gap_2().items_center();
@@ -3092,7 +3106,7 @@ fn accent_card(p: &Palette, s: &Settings) -> AnyElement {
     }
     row = row.child(swatches);
     let custom = current.is_some_and(|c| !ACCENT_CHOICES.contains(&c));
-    let shown = s.accent_color.clone();
+    let shown = current.map(rf_win::accent::to_hex).unwrap_or_default();
     row = row.child(chip("accent-own", t!("Kendi rengim…"), custom, p).on_click(move |_, window, cx| {
         crate::prompt::show(
             t!("Vurgu rengi"),
@@ -3114,7 +3128,7 @@ fn accent_card(p: &Palette, s: &Settings) -> AnyElement {
         p,
         L::Palette,
         t!("Vurgu rengi"),
-        Some(t!("Düğmelerin, seçimin ve vurguların rengi: Windows'unki, hazır renklerden biri ya da kendi yazdığınız renk.")),
+        Some("Choose the color for buttons and highlights. A custom theme can supply its own accent."),
         row.into_any_element(),
     )
 }

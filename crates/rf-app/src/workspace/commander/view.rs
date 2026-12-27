@@ -12,31 +12,8 @@ struct Colors {
 fn colors() -> Colors {
     #[cfg(windows)]
     {
-        use windows::Win32::{
-            Graphics::Gdi::*,
-            UI::{
-                Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW},
-                WindowsAndMessaging::{
-                    SPI_GETHIGHCONTRAST, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
-                },
-            },
-        };
-        let mut hc = HIGHCONTRASTW {
-            cbSize: std::mem::size_of::<HIGHCONTRASTW>() as u32,
-            ..Default::default()
-        };
-        // SAFETY: initialized, correctly sized structure lives across the synchronous call.
-        if unsafe {
-            SystemParametersInfoW(
-                SPI_GETHIGHCONTRAST,
-                hc.cbSize,
-                Some(std::ptr::addr_of_mut!(hc).cast()),
-                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-            )
-        }
-        .is_ok()
-            && hc.dwFlags.0 & HCF_HIGHCONTRASTON.0 != 0
-        {
+        use windows::Win32::Graphics::Gdi::*;
+        if crate::branding::high_contrast() {
             let sys = |id| {
                 // SAFETY: read-only system color query. COLORREF is BGR.
                 let bgr = unsafe { GetSysColor(id) };
@@ -51,6 +28,10 @@ fn colors() -> Colors {
             };
         }
     }
+    classic_colors()
+}
+
+fn classic_colors() -> Colors {
     Colors {
         bg: rgb(0x00008b),
         fg: rgb(0x55ffff),
@@ -569,5 +550,17 @@ mod date_tests {
         let cols = fixture(rf_core::format::date, "tt hh.mm", "p.m.");
         assert_eq!(cols.time, 10. + GUTTER);
         assert_eq!(cols.cells(0), (String::new(), String::new()));
+    }
+}
+
+#[cfg(test)]
+mod palette_tests {
+    #[test]
+    fn classic_colors_are_independent_of_the_app_accent() {
+        let c = super::classic_colors();
+        assert_eq!(
+            [c.bg, c.fg, c.mark, c.bar, c.ink],
+            [0x00008b, 0x55ffff, 0xffff55, 0x55ffff, 0x000044].map(gpui::rgb)
+        );
     }
 }

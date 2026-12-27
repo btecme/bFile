@@ -105,7 +105,8 @@ pub fn follow_system_accent(cx: &mut App) {
     #[cfg(target_os = "linux")]
     let wal_tx = tx.clone();
     let watch = rf_win::desktop::regnotify::watch_keys_with(
-        &[r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent"],
+        // bFile: share the existing watcher; never poll Windows per row.
+        &[r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent", r"Control Panel\Accessibility\HighContrast"],
         false,
         std::sync::Arc::new(move |_| {
             let _ = tx.unbounded_send(());
@@ -134,7 +135,8 @@ pub fn follow_system_accent(cx: &mut App) {
                 cx.background_executor().timer(std::time::Duration::from_millis(150)).await;
             }
             while rx.try_recv().is_ok() {}
-            if reread_system_accent() {
+            let contrast_changed = crate::branding::refresh_contrast();
+            if reread_system_accent() || contrast_changed {
                 log::info!("theme: Windows' accent colour changed");
                 let _ = cx.update(|cx| {
                     crate::settings::apply_window_theme(cx);
@@ -148,10 +150,19 @@ pub fn follow_system_accent(cx: &mut App) {
 
 impl Palette {
     // Fluent (Windows 11) values: chrome is Mica, content sits on one translucent layer,
-    // selection is a quiet neutral fill plus an accent pill (see `selection_pill`), and the
-    // accent is the user's own Windows accent color.
+    // selection is a quiet neutral fill plus an accent pill (see `selection_pill`).
+    // bFile: keep the original, unbranded accent for drive capacity meters.
+    fn original_accent(dark: bool) -> u32 {
+        if dark { system_accent().map(|a| a.light2()).unwrap_or(0x60CDFF) }
+        else { system_accent().map(|a| a.dark1()).unwrap_or(0x005FB8) }
+    }
+
+    pub(crate) fn drive_accent(&self) -> Hsla {
+        if crate::branding::accent(self.dark).is_some() { hex(Self::original_accent(self.dark)) } else { self.accent }
+    }
+
     pub fn light() -> Self {
-        let accent = system_accent().map(|a| a.dark1()).unwrap_or(0x005FB8);
+        let accent = crate::branding::accent(false).unwrap_or_else(|| Self::original_accent(false));
         Self {
             dark: false,
             window_bg: hexa(0xF3F3F3, 0.30),
@@ -218,7 +229,7 @@ impl Palette {
     }
 
     pub fn dark() -> Self {
-        let accent = system_accent().map(|a| a.light2()).unwrap_or(0x60CDFF);
+        let accent = crate::branding::accent(true).unwrap_or_else(|| Self::original_accent(true));
         Self {
             dark: true,
             // a neutral wash over Mica: keeps its depth but tames a strongly colored wallpaper

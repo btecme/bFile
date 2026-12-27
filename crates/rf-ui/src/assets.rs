@@ -10,6 +10,10 @@ pub struct IconAssets;
 
 impl AssetSource for IconAssets {
     fn load(&self, path: &str) -> gpui::Result<Option<Cow<'static, [u8]>>> {
+        // bFile: one brand asset, outside the Lucide icon catalog.
+        if path == "btec-bolt.svg" {
+            return Ok(Some(Cow::Borrowed(include_bytes!("../assets/btec-bolt.svg"))));
+        }
         let index = ICONS.binary_search_by(|(key, _)| key.cmp(&path));
         Ok(index.ok().map(|i| Cow::Borrowed(ICONS[i].1)))
     }

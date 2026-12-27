@@ -11706,7 +11706,7 @@ impl FolderView {
             };
             let cloud_mount = crate::places::is_google_drive_mount(&d);
             let frac = d.used_fraction();
-            let bar_color = if frac > 0.9 { p.danger } else { p.accent };
+            let bar_color = if frac > 0.9 { p.danger } else { p.drive_accent() };
             let menu_root = root.clone();
             drive_roots[slot].push((root.clone(), true));
             drive_names[slot].push(crate::places::drive_name(&d));

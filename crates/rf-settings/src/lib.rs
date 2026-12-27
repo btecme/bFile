@@ -1148,6 +1148,9 @@ pub enum DialogPlacement {
     TopLeft,
 }
 
+// bFile: keep the legacy empty string as an explicit Windows choice.
+pub const BTEC_ACCENT: &str = "b-tec";
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
@@ -2510,7 +2513,7 @@ impl Default for Settings {
             folder_aliases: Default::default(),
             hidden_drives: Vec::new(),
             hidden_places: Vec::new(),
-            accent_color: String::new(),
+            accent_color: BTEC_ACCENT.into(),
             accent_active_tab: false,
             accent_address_bar: false,
             accent_commandbar: false,
@@ -3686,6 +3689,19 @@ mod bfile_shell_boundary_tests {
         assert!(!s.catch_explorer_windows);
         assert!(!s.shell_desktop_cover && !s.shell_hide_taskbar && !s.shell_taskbar_fully_hidden);
         assert!(!s.shell_win_key && !s.shell_own_switcher && !s.shell_tray_host && !s.shell_volume_keys);
+    }
+
+    #[test]
+    fn bfile_accent_preserves_saved_theme_windows_and_custom_choices() {
+        assert_eq!(Settings::default().accent_color, super::BTEC_ACCENT);
+        assert_eq!(Settings::parse_lenient("").unwrap().accent_color, super::BTEC_ACCENT);
+        for choice in ["", "#F7630C", super::BTEC_ACCENT] {
+            let input = format!("theme_folder = 'Studio'\naccent_color = '{choice}'");
+            let s = Settings::parse_lenient(&input).unwrap();
+            let restored = Settings::parse_lenient(&toml::to_string(&s).unwrap()).unwrap();
+            assert_eq!(restored.theme_folder, "Studio");
+            assert_eq!(restored.accent_color, choice);
+        }
     }
 
     #[test]

@@ -9537,7 +9537,7 @@ impl Workspace {
                     .w_full()
                     .rounded_full()
                     .bg(p.pressed)
-                    .child(div().h_full().rounded_full().bg(if frac > 0.9 { p.danger } else { p.accent }).w(relative(frac)));
+                    .child(div().h_full().rounded_full().bg(if frac > 0.9 { p.danger } else { p.drive_accent() }).w(relative(frac)));
                 if !space_numbers {
                     return line.into_any_element();
                 }
@@ -10194,7 +10194,12 @@ impl Workspace {
                     }))
                     .children(ms.filter(|_| in_folder && perf).map(|ms| format!("{ms} ms")))
                     .children(perf.then(|| render_backend_badge(p)))
-                    .when(self.picker.is_none(), |bar| bar.child(self.commander_button(cx))),
+                    // bFile: scoped to the normal status bar, not the Commander key strip.
+                    .when(self.picker.is_none(), |bar| bar.child(crate::branding::status(p, self.commander_button(cx),
+                        cx.listener(|this, _, window, cx| {
+                            crate::settings_view::open_direct(crate::settings_view::Page::About, window, cx);
+                            this.navigate(Location::Settings, window, cx);
+                        })))),
             )
     }
 }

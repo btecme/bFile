@@ -45,6 +45,7 @@ mod bench_view;
 #[cfg(windows)]
 mod fast_start;
 mod brand;
+mod branding; // bFile: optional default accent and navigation marks.
 mod ui_font;
 mod settings_transfer;
 mod donate;
