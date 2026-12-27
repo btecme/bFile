@@ -181,6 +181,8 @@ impl Manager {
 }
 
 pub fn accounts(cx: &mut gpui::App) -> Accounts {
+    // bFile: keep cloud rows hidden without probing helpers.
+    if !crate::addons::ENABLED { return Accounts::Hidden; }
     refresh(false, cx);
     mount::probe(cx);
     MANAGER.lock().accounts.clone()
@@ -234,6 +236,8 @@ pub fn refresh(force: bool, cx: &mut gpui::App) {
 
 /// A main window needs the account list. A second window shares the first one's probe.
 pub fn apply(enabled: bool, cx: &mut gpui::App) {
+    // bFile: never start cloud helpers, even when an imported configuration opts in.
+    let enabled = enabled && crate::addons::ENABLED;
     let old = {
         let mut state = MANAGER.lock();
         if state.enabled == enabled {
@@ -344,6 +348,8 @@ fn current(generation: u64) -> Result<(), CloudError> {
 /// Concurrent callers wait on the same result outside the manager lock.
 /// A later read can start over after a failed launch or an exited child.
 pub fn connect() -> Result<RcClient, CloudError> {
+    // bFile: reject direct callers as well as normal startup.
+    if !crate::addons::ENABLED { return Err(CloudError::Disabled); }
     for retry in 0..2 {
         let (generation, attempt) = MANAGER.lock().begin()?;
         let result = attempt.ready.get_or_init(|| {
@@ -706,6 +712,8 @@ impl Manager {
 }
 
 pub fn enabled() -> bool {
+    // bFile: commands and address completion share the hard-off policy.
+    if !crate::addons::ENABLED { return false; }
     let state = MANAGER.lock();
     state.enabled && !state.changing
 }

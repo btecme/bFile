@@ -342,7 +342,8 @@ pub fn create_dir(
     }
     // The shared writers take an on-disk source for the metadata; use a scratch directory.
     static SEQ: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-    let scratch = std::env::temp_dir().join(format!(
+    // bFile: stage in the explicitly edited archive's directory, not the machine temp profile.
+    let scratch = archive.parent().context("archive has no parent folder")?.join(format!(
         "rf-archive-mkdir-{}-{}",
         std::process::id(),
         SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)

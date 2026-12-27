@@ -1306,7 +1306,7 @@ fn row(p: &Palette, s: &Settings, e: &Entry, slider: Option<AnyElement>, shell_h
         // under the one switch: what the risky parts do and how they end, then a part that could not start (the others go on)
         // (the two long notes wait behind "How it works": always open, they made the first card three paragraphs long, the user,
         // 2026-12-06. A part that could not start is always shown.)
-        .when(e.field == "dock_enabled", |d| {
+        .when(rf_win::BFILE_SHELL_INTEGRATION && e.field == "dock_enabled", |d| { // bFile: hide takeover-only help.
             let faults = if s.dock_enabled { parts::failure_lines(&parts_status::cached()) } else { Vec::new() };
             let open = HOW_OPEN.load(std::sync::atomic::Ordering::Relaxed);
             d.child(

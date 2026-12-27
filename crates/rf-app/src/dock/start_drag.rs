@@ -240,7 +240,8 @@ fn on_island(at: Option<(i32, i32)>, cx: &App) -> bool {
 }
 
 fn copy_root() -> PathBuf {
-    std::env::temp_dir().join(COPY_FOLDER)
+    // bFile: drag shortcut copies stay in portable scratch.
+    crate::settings::temp_dir().join(COPY_FOLDER)
 }
 
 /// Makes the copy of the shortcut that a drag carries. Writes the disk: a worker thread.

@@ -2229,6 +2229,8 @@ fn reread_is_hard(location: &Location, has_error: bool) -> bool {
 
 impl FolderView {
     pub fn new(location: Location, places: Entity<Places>, images: Entity<ImageCache>, cx: &mut Context<Self>) -> Self {
+        // bFile: restored sessions and old links cannot expose excluded add-on pages.
+        let location = if !crate::addons::ENABLED && (matches!(&location, Location::Downloads) || location.cloud_address().is_some()) { Location::Home } else { location };
         cx.observe(&places, |_, _, cx| cx.notify()).detach();
         cx.observe(&images, |_, _, cx| cx.notify()).detach();
         // a tag given or taken: the groups by tag follow
@@ -2700,6 +2702,8 @@ impl FolderView {
     }
 
     pub fn navigate(&mut self, to: Location, cx: &mut Context<Self>) {
+        // bFile: restored sessions and old links cannot expose excluded add-on pages.
+        let to = if !crate::addons::ENABLED && (matches!(&to, Location::Downloads) || to.cloud_address().is_some()) { Location::Home } else { to };
         // Settings → "This PC opens Home": the drives are on Home too (and This PC is never put in the history)
         let to = if this_pc_to_home(cx.global::<crate::settings::Settings>().this_pc_opens_home, &to) { Location::Home } else { to };
         // the subfolders of a compared tab: the other pane opens the same folder (`compare::compare_follow`), once this one is done
@@ -10852,7 +10856,7 @@ impl FolderView {
         let body: AnyElement = if let Some(err) = &self.error {
             if self.location().cloud_address().is_some() {
                 #[cfg(windows)]
-                let label = match self.cloud_recovery {
+                let label = match self.cloud_recovery.filter(|_| crate::addons::ENABLED) {
                     Some(crate::hyperdrive::Recovery::Setting) => t!("hyperdrive hesabı ayarını aç"),
                     Some(crate::hyperdrive::Recovery::Addons) => t!("Eklenti listesini aç"),
                     _ => t!("Yeniden dene"),
@@ -10865,7 +10869,7 @@ impl FolderView {
                     .child(div().id("retry-cloud").role(Role::Button).cursor_pointer().text_color(p.accent)
                         .child(label).on_click(cx.listener(|this, _, window, cx| {
                             #[cfg(windows)]
-                            if let Some(action @ (crate::hyperdrive::Recovery::Setting | crate::hyperdrive::Recovery::Addons)) = this.cloud_recovery {
+                            if let Some(action @ (crate::hyperdrive::Recovery::Setting | crate::hyperdrive::Recovery::Addons)) = this.cloud_recovery.filter(|_| crate::addons::ENABLED) {
                                 crate::addons_page::show_cloud_settings(action == crate::hyperdrive::Recovery::Setting, window, cx);
                                 cx.emit(FolderEvent::OpenInFrontTab(Location::Settings));
                                 return;
@@ -13880,7 +13884,8 @@ fn remote_open_dir(url: &std::path::Path) -> PathBuf {
     let folder = url.parent().map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or_default();
     // FNV-1a: the same folder gets the same name in every run, and the address (which can hold an FTP password) is not written out
     let hash = folder.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
-    std::env::temp_dir().join("rustyfiles-ftp").join(format!("{hash:016x}"))
+    // bFile: remote-open downloads stay in portable scratch.
+    crate::settings::temp_dir().join("rustyfiles-ftp").join(format!("{hash:016x}"))
 }
 
 pub(crate) fn open_in_background(path: PathBuf, cx: &mut App) {
@@ -16299,7 +16304,8 @@ mod remote_open_dir_tests {
         assert_ne!(a, remote_open_dir(Path::new("sftp://me@h/srv/b/notes.txt")), "another folder");
         assert_ne!(a, remote_open_dir(Path::new("sftp://me@other/srv/a/notes.txt")), "another server");
         assert_ne!(remote_open_dir(Path::new("sftp://me@h/x.txt")), remote_open_dir(Path::new("sftp://me@g/x.txt")), "two servers' roots");
-        assert!(a.starts_with(std::env::temp_dir().join("rustyfiles-ftp")));
+        // bFile: assert against the portable scratch resolver too.
+        assert!(a.starts_with(crate::settings::temp_dir().join("rustyfiles-ftp")));
         let ftp = remote_open_dir(Path::new("ftp://user:secret@h/a/notes.txt"));
         assert!(!ftp.to_string_lossy().contains("secret"), "a password in the address is not written out");
     }

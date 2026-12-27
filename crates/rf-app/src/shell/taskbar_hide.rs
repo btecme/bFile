@@ -130,6 +130,9 @@ pub fn decide(want: bool, running: bool, already_looked: bool) -> Action {
 /// The settings file was (re)read, or the host started: brings hiding in line with the dock switch and the part's own value
 /// (`dock::parts`).
 pub fn on_settings(cx: &mut App) {
+    // bFile: Windows shell integration stays off, including recovery paths.
+    if !rf_win::BFILE_SHELL_INTEGRATION { return; }
+
     let want = cx.try_global::<Settings>().is_some_and(|s| crate::dock::parts::runs(s, Part::Taskbar));
     match decide(want, cx.has_global::<Hiding>(), STALE_LOOKED.load(Ordering::SeqCst)) {
         Action::Start => {
@@ -279,6 +282,8 @@ fn turn_off(cx: &mut App) {
 /// sign-in; a Dock the user turned off must not leave the taskbar hiding at the edge of the screen, with nothing in its place.
 /// A message to Explorer: on a thread of its own, waited for two seconds at most.
 pub fn release_autohide_now() {
+    // bFile: a standalone Dock must not change Windows taskbar state.
+    if !rf_win::BFILE_SHELL_INTEGRATION { return; }
     let Some(dir) = state_dir() else { return };
     let (tx, rx) = std::sync::mpsc::channel();
     let spawned = std::thread::Builder::new().name("taskbar-autohide".into()).spawn(move || {

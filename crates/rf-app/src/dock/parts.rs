@@ -43,6 +43,9 @@ pub fn hold_on_as_shell(s: &mut Settings) {
 /// [`hold_on_as_shell`], told whether this process is the shell. Its own desktop too: there is no Explorer desktop under the shell, and
 /// "use Windows' own desktop" (`shell_desktop_cover` off) left the screen black (issue 812).
 fn hold_on(as_shell: bool, s: &mut Settings) {
+    // bFile: portable builds never take over Windows integration.
+    if !rf_win::BFILE_SHELL_INTEGRATION { s.disable_shell_takeover(); return; }
+
     if as_shell {
         s.dock_enabled = true;
         s.shell_desktop_cover = true;
@@ -51,7 +54,7 @@ fn hold_on(as_shell: bool, s: &mut Settings) {
 
 /// Whether the part runs with these settings: the one switch is on and the part is not held off by its own value.
 pub fn runs(s: &Settings, part: Part) -> bool {
-    s.dock_enabled && part.own_value(s)
+    rf_win::BFILE_SHELL_INTEGRATION && s.dock_enabled && part.own_value(s) // bFile: standalone Dock only.
 }
 
 /// [`runs`] for every part, in [`Part::ALL`] order.
@@ -67,6 +70,9 @@ pub fn held_off(s: &Settings) -> Vec<Part> {
 /// "Hepsini aç": every override cleared, so every part follows the switch (the desktop too: the button is shown for a file that
 /// holds parts off from before the one switch, and one press has to give the whole dock).
 pub fn clear_overrides(s: &mut Settings) {
+    // bFile: portable builds never take over Windows integration.
+    if !rf_win::BFILE_SHELL_INTEGRATION { s.disable_shell_takeover(); return; }
+
     for p in Part::ALL {
         p.set_own_value(s, true);
     }
@@ -75,6 +81,9 @@ pub fn clear_overrides(s: &mut Settings) {
 /// The one line the Dock page shows when the file holds parts off, or `None` when it holds none. Shown only while the switch is on:
 /// with the dock off nothing runs either way, and the line is for the moment the user turns it on.
 pub fn held_off_line(s: &Settings) -> Option<String> {
+    // bFile: portable builds never take over Windows integration.
+    if !rf_win::BFILE_SHELL_INTEGRATION { return None; }
+
     // (the desktop has its own switch on the Masaüstü page: a desktop that is off is a choice, not a thing to report)
     let held: Vec<Part> = held_off(s).into_iter().filter(|p| *p != Part::Desktop).collect();
     if !s.dock_enabled || held.is_empty() {
@@ -93,7 +102,8 @@ pub fn switch_title() -> &'static str {
 /// What the one switch does, one short line each (the Settings search reads it, so the old names are in it: masaüstü, görev çubuğu,
 /// tepsi, Windows tuşu, Alt+Tab).
 pub fn switch_description() -> &'static str {
-    t!("Başlat, arama ve denetim merkeziyle ekranın altında üç yüzen ada.\nKendi masaüstümüz (duvar kâğıdı ve simgeler), Explorer'ınkinin üstünde.\nProgramların tepsi simgeleri Dock'ta.\nDock çalıştığı sürece Windows görev çubuğu gizlenir; Dock durunca geri gelir.\nWindows tuşu ve Alt+Tab, Windows'unkini değil rustyfiles'ınkini açar.")
+    // bFile: the optional Dock runs beside Windows without replacing its shell.
+    "Optional floating Dock. Windows keeps its taskbar, desktop, Start menu and keyboard shortcuts."
 }
 
 /// The warning about the keyboard hook, under the switch.

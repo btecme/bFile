@@ -137,7 +137,9 @@ pub fn profile() -> String {
 pub fn apply_import(text: String, dialogs: Option<bool>, take_programs: bool, cx: &mut gpui::App) -> bool {
     let classes = rf_win::dialog_reg::CLASSES;
     // the file's Open / Save dialog choice, when it has one (issue 432); switching them on only when the programs were taken
+    // bFile: imports change app preferences, never Windows integration.
     if let Some(want) = dialogs
+        && rf_win::BFILE_SHELL_INTEGRATION
         && want != rf_win::dialog_reg::is_enabled(classes)
         && (!want || take_programs)
     {

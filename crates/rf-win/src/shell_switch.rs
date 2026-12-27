@@ -56,6 +56,9 @@ pub fn is_on(guard: &Path) -> bool {
 /// Turns it on (from the next sign-in) or off (Explorer at the next sign-in). Off deletes the value only when it names a guard of
 /// ours: a shell the user set up some other way is left alone.
 pub fn set(guard: &Path, on: bool) -> windows::core::Result<()> {
+    // bFile: portable builds never take over Windows integration.
+    if !crate::BFILE_SHELL_INTEGRATION && on { return Err(windows::core::Error::new(windows::core::HRESULT(0x80070005u32 as i32), "Shell replacement is disabled in bFile")); }
+
     let key = windows_registry::CURRENT_USER.create(WINLOGON)?;
     if on {
         key.set_string("Shell", value_for(guard))
@@ -152,6 +155,9 @@ pub fn allow_ctrl_c() {
 /// the user's profile (one inside the install folder would keep the next update from replacing it), and without the shell host's
 /// ready event in its environment (the guard makes its own).
 pub fn start_guard(guard: &Path) -> std::io::Result<()> {
+    // bFile: portable builds never take over Windows integration.
+    if !crate::BFILE_SHELL_INTEGRATION { return Err(std::io::Error::new(std::io::ErrorKind::PermissionDenied, "Shell replacement is disabled in bFile")); }
+
     use std::os::windows::process::CommandExt;
     const DETACHED_PROCESS: u32 = 0x0000_0008;
     const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;

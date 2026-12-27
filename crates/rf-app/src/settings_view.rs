@@ -50,7 +50,8 @@ pub enum Page {
     About,
 }
 
-const PAGES: [(Page, L, &str); 17] = [
+// bFile: omit the store from legacy navigation and search sources.
+const PAGES: [(Page, L, &str); 16] = [
     (Page::General, L::Settings, "Genel"),
     (Page::Appearance, L::Palette, "Görünüm"),
     (Page::Dock, L::PanelBottom, "Dock"),
@@ -63,7 +64,6 @@ const PAGES: [(Page, L, &str); 17] = [
     (Page::Look, L::Eye, "DirectLook"),
     (Page::Search, L::Search, "HyperSearch"),
     (Page::Ferry, L::Send, "Ferry"),
-    (Page::Addons, L::Package, "Eklenti mağazası"),
     (Page::Advanced, L::Wrench, "Gelişmiş"),
     (Page::Speed, L::Gauge, "Hız testi"),
     (Page::Organizer, L::WandSparkles, "Dosya düzenleyici"),
@@ -647,6 +647,8 @@ pub(crate) fn open_addons(window: &mut Window, cx: &mut App) {
 
 /// Opens a place of Settings. A category with one sub-page opens that sub-page (it has no list of cards).
 pub fn open_place(place: Place, cx: &mut App) {
+    // bFile: stale/deep links cannot open the hidden store.
+    let place = if place.sub == Some(Sub::Addons) && !crate::addons::ENABLED { Place::sub(Sub::GeneralLanguage) } else { place };
     let subs = nav::subs(place.cat);
     let place = match place.sub {
         // (a page this system leaves out, asked for by `--settings=dock` or a notice: its category instead)
@@ -1408,9 +1410,9 @@ pub fn render(p: &Palette, window: &mut Window, cx: &mut App, lens_owner: bool, 
                 let mut cards: Vec<AnyElement> = nav::subs(at.cat).into_iter().enumerate().map(|(i, info)| sub_card(p, i, info)).collect();
                 // "How rustyfiles runs" stands above General's sub-pages: the choice people ask about most (`run_mode`)
                 if at.cat == nav::Cat::General {
-                    cards.insert(0, run_mode_card(p, &s));
-                    cards.insert(1, launch_window_card(p, &s));
-                    cards.insert(2, reuse_window_card(p, &s));
+                    // bFile: no Explorer/shell replacement mode chooser.
+                    cards.insert(0, launch_window_card(p, &s));
+                    cards.insert(1, reuse_window_card(p, &s));
                 }
                 (cat_name.to_string(), cards)
             }
@@ -6687,7 +6689,7 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     part_at(out.len(), Sub::GeneralStartup);
     out.extend(vec![
         // (also at the top of General's own page, above its sub-pages; here the search finds it)
-        run_mode_card(p, s),
+        // bFile: portable app has no shell takeover modes.
         launch_window_card(p, s),
         reuse_window_card(p, s),
         card(
@@ -7390,73 +7392,18 @@ fn about(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
     let ver = crate::installer::version_full();
     let version = format!("{} {ver}", t!("Sürüm:"));
     let pp = *p;
-    let s = cx.global::<Settings>().clone();
-    // the Store edition is updated by the Store: the switches for our own updates have nothing to switch there
-    let own_updates: Vec<AnyElement> = if rf_win::package::is_packaged() {
-        Vec::new()
-    } else {
-        vec![
-        card(
-            p,
-            L::Download,
-            t!("Güncellemeleri kendiliğinden indir"),
-            Some(t!("Arka planda denetlenir ve indirilir; bir sonraki açılışta uygulanır.")),
-            sw("auto-upd", p, s.auto_update, |s, v| s.auto_update = v),
-        ),
-        card(
-            p,
-            L::Sparkles,
-            t!("Güncelleme kanalı"),
-            Some(if crate::installer::is_beta(env!("CARGO_PKG_VERSION")) && s.beta_updates == crate::settings::UpdateChannel::Stable {
-                t!("Bu kopya bir test sürümüdür: kanal Kararlı olsa da kendi kanalının sonraki sürümlerini alır, kararlı sürüm çıkınca ona geçer.")
-            } else {
-                t!("Kararlı yalnızca yayınlanan sürümleri alır. Canary yayın öncesi betaları da alır. Nightly ana daldan günlük yapıları da alır, bozulabilir.")
-            }),
-            dropdown(
-                "update-channel",
-                p,
-                s.beta_updates,
-                vec![
-                    (crate::settings::UpdateChannel::Stable, t!("Kararlı (Stable)").into()),
-                    (crate::settings::UpdateChannel::Canary, "Canary".into()),
-                    (crate::settings::UpdateChannel::Nightly, "Nightly".into()),
-                ],
-                |s, v| s.beta_updates = v,
-            ),
-        ),
-        ]
-    };
-    let mut v = vec![
+    // bFile: About is local-only; upstream is opened solely by an explicit attribution click.
+    let v = vec![
         about_wordmark(p),
         card(
             p,
             L::FolderOpen,
-            "rustyfiles",
+            "bFile",
             Some(&version),
-            button("copy-ver", p, t!("Kopyala"), move |_, cx| cx.write_to_clipboard(ClipboardItem::new_string(format!("rustyfiles {ver}")))),
+            button("copy-ver", p, t!("Kopyala"), move |_, cx| cx.write_to_clipboard(ClipboardItem::new_string(format!("bFile {ver}")))),
         ),
-        update_card(p, &s),
-        section(p, "GitHub"),
-        link_row(p, "gh-star", L::Star, t!("GitHub'da yıldız ver"), Some(t!("rustyfiles işinize yarıyorsa başkalarının da bulmasına yardım eder.")), |_, _| open_url(REPO_URL)),
-        link_row(p, "coffee", L::Coffee, t!("Geliştiriciye bir kahve ısmarla"), Some(t!("rustyfiles'ı tek başıma geliştiriyorum; her destek, devam etmeme yardım eder.")), |_, _| open_url(crate::installer::DONATE)),
-        link_row(p, "gh-issue", L::MessageSquare, t!("Hata bildir"), Some(t!("Sürüm ve sistem bilgileri forma eklenir; göndermeden önce görüp değiştirebilirsin.")), |window, cx| {
-            let url = bug_report_url(window, cx);
-            std::thread::spawn(move || {
-                let _ = rf_win::shell::open(std::path::Path::new(&url));
-            });
-        }),
-        link_row(p, "gh-idea", L::Sparkles, t!("Öneride bulun"), None, |_, _| open_url(IDEAS_URL)),
-        link_row(p, "gh-notes", L::ScrollText, t!("Sürüm notları"), None, |_, _| open_url(RELEASES_URL)),
-        section(p, t!("Topluluk")),
-        link_row(p, "site", L::Globe, t!("Web sitesi"), Some("rustyfiles.com"), |_, _| open_url(SITE_URL)),
-        link_row(p, "discord", L::Users, t!("Discord sunucusu"), Some(t!("Soru sor, fikir paylaş, yeni sürümlerden haberdar ol.")), |_, _| open_url(DISCORD_URL)),
-        link_row(p, "reddit", L::MessageCircle, "Reddit", Some("r/rustyfilesapp"), |_, _| open_url(REDDIT_URL)),
-        div()
-            .px_1()
-            .text_xs()
-            .text_color(p.text_secondary)
-            .child(t!("Rust + GPUI ile yazılmış, hiç donmayan hafif dosya yöneticisi."))
-            .into_any_element(),
+        link_row(p, "bfile-home", L::Globe, "bFile", Some("BFILE_HOME"), |_, _| open_url("BFILE_HOME")),
+        link_row(p, "bfile-upstream-credit", L::Heart, "BFILE_CREDIT", Some("Independent fork; not affiliated with or endorsed by the upstream author. Self-updates are disabled."), |_, _| open_url("BFILE_UPSTREAM")),
         section(p, t!("Yardım ve destek")),
         // in rustyfiles itself: it is a file manager, and the folder opened in File Explorer even with rustyfiles as the default
         // one (issue 1163)
@@ -7514,25 +7461,7 @@ fn about(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
             cx,
         ),
     ];
-    // The "What's new" tab after an update: its switch (on by default), and a row that opens the page of this version again when it has one
-    let mut own_updates = own_updates;
-    own_updates.push(card(
-        p,
-        L::Sparkles,
-        t!("Güncellemeden sonra yenilikleri göster"),
-        Some(t!("Güncellemeden sonra açılan ilk pencerede, yeni sürümün getirdiklerini anlatan bir sekme bir kez açılır.")),
-        sw("whats-new", p, s.show_whats_new, |s, v| s.show_whats_new = v),
-    ));
-    if crate::whats_new::has_page_for_running_version() {
-        // (deferred: this click runs inside the window's update, which the workspace's own window update cannot nest in)
-        own_updates.push(link_row(p, "whats-new-open", L::Sparkles, t!("Yenilikler"), Some(t!("Bu sürümde neler yeni, bir sekmede.")), |_, cx| {
-            cx.defer(|cx| {
-                crate::workspace::show_whats_new(cx);
-            });
-        }));
-    }
-    // (after the update card: the wordmark, the version, the update card)
-    v.splice(3..3, own_updates);
+    // bFile: no updater controls, upstream release links or post-update promotion.
     v
 }
 
@@ -7667,7 +7596,7 @@ fn pick_into(window: &mut Window, cx: &mut App, title: &str, target: PickTarget)
                 let current = toml::Table::try_from(cx.global::<Settings>()).unwrap_or_default();
                 let imported: toml::Table = toml::from_str(&text).unwrap_or_default();
                 let programs = crate::settings_transfer::changed_programs(&imported, &current);
-                let dialogs_on = dialogs == Some(true) && !rf_win::dialog_reg::is_enabled(classes);
+                let dialogs_on = rf_win::BFILE_SHELL_INTEGRATION && dialogs == Some(true) && !rf_win::dialog_reg::is_enabled(classes); // bFile: no takeover prompt.
                 if programs.is_empty() && !dialogs_on {
                     if !crate::settings_transfer::apply_import(text, dialogs, true, cx) {
                         notice_on(origin, t!("Ayarları içe aktar"), t!("Ayarlar alınamadı. Ayrıntı günlükte.").into(), cx);

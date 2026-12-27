@@ -5009,6 +5009,8 @@ impl Workspace {
     }
 
     fn navigate(&mut self, loc: Location, window: &mut Window, cx: &mut Context<Self>) {
+        // bFile: resolve stale add-on destinations before any window/IPC routing.
+        let loc = if !crate::addons::ENABLED && (matches!(&loc, Location::Downloads) || loc.cloud_address().is_some()) { Location::Home } else { loc };
         if matches!(loc, Location::Settings) && let Some(ix) = self.settings_tab_elsewhere(cx) {
             self.activate(ix, window, cx);
             return;

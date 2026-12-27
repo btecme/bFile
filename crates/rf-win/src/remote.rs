@@ -34,7 +34,8 @@ pub fn new_file(dir_url: &str, name: &str) -> std::io::Result<()> {
     if is_sftp(dir_url) {
         return sftp::new_file(dir_url, name);
     }
-    let tmp = std::env::temp_dir().join(format!("rustyfiles-new-{}", std::process::id()));
+    // bFile: remote-operation staging stays in portable scratch.
+    let tmp = crate::portable::temp_dir().join(format!("rustyfiles-new-{}", std::process::id()));
     std::fs::create_dir_all(&tmp)?;
     let file = tmp.join(name);
     std::fs::write(&file, b"")?;

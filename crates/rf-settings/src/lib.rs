@@ -2903,13 +2903,13 @@ impl Default for Settings {
             dock_apps_where: DockAppsWhere::All,
             dock_pins_main_only: false,
             // (the parts' own values: true, so the one switch `dock_enabled` brings them all; see `dock/parts.rs`)
-            shell_desktop_cover: true,
-            shell_win_key: true,
-            shell_own_switcher: true,
-            shell_tray_host: true,
-            shell_hide_taskbar: true,
+            shell_desktop_cover: false, // bFile: Windows keeps its shell.
+            shell_win_key: false, // bFile: Windows keeps its shell.
+            shell_own_switcher: false, // bFile: Windows keeps its shell.
+            shell_tray_host: false, // bFile: Windows keeps its shell.
+            shell_hide_taskbar: false, // bFile: Windows keeps its shell.
             shell_taskbar_fully_hidden: false,
-            shell_volume_keys: true,
+            shell_volume_keys: false, // bFile: Windows keeps its shell.
             // on by default since 1.3.2 (the user, 2026-12-19: windows should keep their minimize motion; a genie into the Dock comes as a choice)
             dock_minimize_flight: true,
             snip_autosave: false,
@@ -3388,6 +3388,18 @@ impl Settings {
         if materials_available() || main_window_only(chosen) { chosen } else { BackdropPref::Solid }
     }
 
+    // bFile: apply on every load/import, not only as a one-time migration.
+    pub fn disable_shell_takeover(&mut self) {
+        self.catch_explorer_windows = false;
+        self.shell_desktop_cover = false;
+        self.shell_win_key = false;
+        self.shell_own_switcher = false;
+        self.shell_tray_host = false;
+        self.shell_hide_taskbar = false;
+        self.shell_taskbar_fully_hidden = false;
+        self.shell_volume_keys = false;
+    }
+
     /// Brings settings written by older versions up to date.
     pub fn migrate(&mut self) {
         // older files: "restore_session = false" means "start with a new tab"
@@ -3453,6 +3465,7 @@ impl Settings {
             self.dock_one_switch = true;
         }
         self.parts_unnamed_in_old_file.clear();
+        self.disable_shell_takeover(); // bFile: old settings never restore takeover.
         // The New Year's decorations are off for everyone (2026-12-14): whoever had turned them on, from the strip that offered them or
         // from Settings, finds them off once; turned on again in Settings, they stay on.
         if !self.seasonal_reset_done {
@@ -3503,6 +3516,7 @@ impl Settings {
             }
             if let Ok(mut s) = Settings::deserialize(toml::Value::Table(whole)) {
                 s.parts_unnamed_in_old_file = unnamed;
+                s.disable_shell_takeover(); // bFile: fast parse path.
                 return Ok(s);
             }
         }
@@ -3522,6 +3536,7 @@ impl Settings {
         }
         let mut s = Settings::deserialize(toml::Value::Table(base)).unwrap_or_default();
         s.parts_unnamed_in_old_file = unnamed;
+        s.disable_shell_takeover(); // bFile: lenient parse path.
         Ok(s)
     }
 
@@ -3624,27 +3639,59 @@ pub fn flight_off_is_old_default(first_start_ms: i64) -> bool {
 /// What this process last knew the settings file to hold (see [`Settings::save`]); `None` before the first `load`.
 pub static BASELINE: crate::merge::BaselineCell = parking_lot::Mutex::new(None);
 
-/// Where data that can be rebuilt lives (remembered folder sizes): `%LOCALAPPDATA%\rustyfiles`,
-/// or `RUSTYFILES_CONFIG_DIR` when set, so test copies keep their data apart.
+/// bFile: settings and rebuildable data live beside the Windows portable bundle, never in AppData.
 pub fn local_data_dir() -> Option<std::path::PathBuf> {
-    if let Some(d) = std::env::var_os("RUSTYFILES_CONFIG_DIR").filter(|d| !d.is_empty()) {
-        return Some(std::path::PathBuf::from(d));
+    // bFile: one portable resolver, including the explicit test/benchmark override.
+    #[cfg(windows)]
+    { return rf_win::portable::data_dir(); }
+    #[cfg(not(windows))]
+    {
+        if let Some(d) = std::env::var_os("RUSTYFILES_CONFIG_DIR").filter(|d| !d.is_empty()) {
+            return Some(std::path::PathBuf::from(d));
+        }
+        dirs::data_local_dir().map(|d| d.join("rustyfiles"))
     }
-    // the portable copy keeps everything in its own folder (issue 71)
-    if let Some(d) = rf_win::portable::data_dir() {
-        return Some(d);
-    }
-    dirs::data_local_dir().map(|d| d.join("rustyfiles"))
 }
 
-/// `%APPDATA%\rustyfiles`, or `RUSTYFILES_CONFIG_DIR` when set (portable use, tests).
+/// bFile: settings and rebuildable data share the same portable root on Windows.
 pub fn app_dir() -> Option<std::path::PathBuf> {
-    if let Some(d) = std::env::var_os("RUSTYFILES_CONFIG_DIR").filter(|d| !d.is_empty()) {
-        return Some(std::path::PathBuf::from(d));
+    #[cfg(windows)]
+    { return rf_win::portable::data_dir(); }
+    #[cfg(not(windows))]
+    {
+        if let Some(d) = std::env::var_os("RUSTYFILES_CONFIG_DIR").filter(|d| !d.is_empty()) {
+            return Some(std::path::PathBuf::from(d));
+        }
+        dirs::config_dir().map(|d| d.join("rustyfiles"))
     }
-    // the portable copy: its own `data` folder (`rf_win::portable`, issue 71)
-    if let Some(d) = rf_win::portable::data_dir() {
-        return Some(d);
+}
+
+/// bFile: use a private portable scratch folder; preserve the native non-Windows behavior.
+pub fn temp_dir() -> std::path::PathBuf {
+    #[cfg(windows)]
+    { return rf_win::portable::temp_dir(); }
+    #[cfg(not(windows))]
+    { std::env::temp_dir() }
+}
+
+// bFile: shell takeover cannot survive defaults, imports, reloads or migrations.
+#[cfg(test)]
+mod bfile_shell_boundary_tests {
+    use super::Settings;
+
+    fn assert_off(s: &Settings) {
+        assert!(!s.catch_explorer_windows);
+        assert!(!s.shell_desktop_cover && !s.shell_hide_taskbar && !s.shell_taskbar_fully_hidden);
+        assert!(!s.shell_win_key && !s.shell_own_switcher && !s.shell_tray_host && !s.shell_volume_keys);
     }
-    dirs::config_dir().map(|d| d.join("rustyfiles"))
+
+    #[test]
+    fn defaults_and_imports_keep_windows_shell() {
+        assert_off(&Settings::default());
+        let text = "dock_enabled = true\ncatch_explorer_windows = true\nshell_desktop_cover = true\nshell_hide_taskbar = true\nshell_taskbar_fully_hidden = true\nshell_win_key = true\nshell_own_switcher = true\nshell_tray_host = true\nshell_volume_keys = true\n";
+        let s = Settings::parse_lenient(text).unwrap();
+        assert!(s.dock_enabled); // Standalone Dock remains a separate opt-in.
+        assert_off(&s);
+        assert_off(&Settings::parse_migrated(text).unwrap());
+    }
 }

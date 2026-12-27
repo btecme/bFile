@@ -265,6 +265,8 @@ fn torrent_notice(_gid: &str, _title: &str, _name: &str, _watch: Option<(PathBuf
 
 /// Shows a download HyperDownload already has (handed over by the browser) as a card, into the Downloads folder.
 pub fn follow(gid: String, cx: &mut gpui::App) {
+    // bFile: do not contact even an already-running download add-on.
+    if !crate::addons::ENABLED { return ; }
     let dir = download_folder(cx.global::<crate::settings::Settings>()).unwrap_or_default();
     download_source(Source::Follow(gid), dir, cx)
 }
@@ -302,6 +304,8 @@ pub enum Unavailable {
 impl Rpc {
     /// One JSON-RPC call; the secret goes first, as aria2 wants it.
     pub fn call(&self, method: &str, params: Vec<Value>) -> Result<Value, String> {
+        // bFile: direct RPC consumers must obey the hard-off policy.
+        if !crate::addons::ENABLED { return Err("Add-ons are disabled in bFile".into()); }
         let mut p = vec![json!(format!("token:{}", self.token))];
         p.extend(params);
         let body = json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": p });
@@ -331,11 +335,15 @@ fn answers(r: &Rpc) -> bool {
 
 /// The running add-on, if it is running (it is not started: a page that only looks must not start it). Blocking: off the UI thread.
 pub fn running() -> Option<Rpc> {
+    // bFile: do not contact even an already-running download add-on.
+    if !crate::addons::ENABLED { return None; }
     read_rpc(&data_dir()?).filter(answers)
 }
 
 /// "Bağlantıdan indir…": asks for a link (one on the clipboard is filled in) and downloads it into `dir` with HyperDownload.
 pub fn ask_link(dir: PathBuf, window: &mut gpui::Window, cx: &mut gpui::App) {
+    // bFile: do not contact even an already-running download add-on.
+    if !crate::addons::ENABLED { return ; }
     use crate::prompt::{Button, Kind};
     let initial = cx.read_from_clipboard().and_then(|c| c.text()).map(|t| t.trim().to_string()).filter(|t| is_link(t)).unwrap_or_default();
     crate::prompt::show(
@@ -360,6 +368,8 @@ pub fn ask_link(dir: PathBuf, window: &mut gpui::Window, cx: &mut gpui::App) {
 
 /// The running add-on, started first when it is not running. Blocking (up to ~15 s the first time): call it off the UI thread.
 pub fn connect() -> Result<Rpc, Unavailable> {
+    // bFile: do not contact even an already-running download add-on.
+    if !crate::addons::ENABLED { return Err(Unavailable::NotInstalled); }
     let dir = data_dir().ok_or(Unavailable::NoAnswer("no data folder".into()))?;
     if let Some(r) = read_rpc(&dir).filter(answers) {
         return Ok(r);

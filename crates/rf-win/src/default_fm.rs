@@ -24,6 +24,9 @@ fn set_shell_class_verb(base: &Key, exe: &str, clsid: &str, shell_name: &str) ->
 
 /// Registers `exe` under `classes_root` (normally `CLASSES`; tests pass a scratch key).
 pub fn enable(exe: &str, classes_root: &str) -> anyhow::Result<()> {
+    // bFile: portable builds never take over Windows integration.
+    anyhow::ensure!(crate::BFILE_SHELL_INTEGRATION, "Windows integration is disabled in bFile");
+
     let base = CURRENT_USER.create(classes_root)?;
     let cmd = format!("\"{exe}\" \"%1\"");
     set_command(&base, r"Folder\shell\open\command", &cmd)?;
@@ -41,6 +44,9 @@ pub fn enable(exe: &str, classes_root: &str) -> anyhow::Result<()> {
 /// Registers rustyfiles as an app that opens archives (Default Programs capabilities): it
 /// can then be picked in Settings → Default apps or "Open with → Always". Changes no default.
 pub fn register_app(exe: &str, classes_root: &str) -> anyhow::Result<()> {
+    // bFile: portable builds never take over Windows integration.
+    anyhow::ensure!(crate::BFILE_SHELL_INTEGRATION, "Windows integration is disabled in bFile");
+
     let base = CURRENT_USER.create(classes_root)?;
     let p = base.create(PROGID)?;
     // (Windows shows this as the archives' type, in Explorer's Type column: in the interface's language, issue 1450's search)
@@ -98,6 +104,9 @@ fn app_registered(exe: &str, classes_root: &str) -> bool {
 /// archive verb overrides go and a missing shell class verb is written (issue 2577). A verb
 /// that another program wrote stays. True when it changed something.
 pub fn add_archives(exe: &str, classes_root: &str) -> bool {
+    // bFile: portable builds never take over Windows integration.
+    if !crate::BFILE_SHELL_INTEGRATION { return false; }
+
     if !is_enabled(classes_root) {
         return false;
     }
@@ -155,6 +164,9 @@ pub fn other_folder_handler(classes_root: &str) -> Option<OtherHandler> {
 /// Puts our command in the place of another program's folder handler (`Directory\shell`), keeping its values to be put back by
 /// [`disable`]. This is what the "use rustyfiles anyway" choice does.
 pub fn take_over_folders(exe: &str, classes_root: &str) -> anyhow::Result<()> {
+    // bFile: portable builds never take over Windows integration.
+    anyhow::ensure!(crate::BFILE_SHELL_INTEGRATION, "Windows integration is disabled in bFile");
+
     let base = CURRENT_USER.create(classes_root)?;
     let backup = CURRENT_USER.create(backup_key(classes_root))?;
     for (class, default_name, open_name, saved_name) in HANDLER_CLASSES {
@@ -197,6 +209,9 @@ pub fn registered_exe(classes_root: &str) -> Option<std::path::PathBuf> {
 /// was an empty key, so "Show in folder" from a browser went to Explorer, or to nothing, while every other folder opened here): it is
 /// written again whole.
 pub fn heal(current: &str, classes_root: &str) -> bool {
+    // bFile: portable builds never take over Windows integration.
+    if !crate::BFILE_SHELL_INTEGRATION { return false; }
+
     if !std::path::Path::new(current).exists() {
         return false;
     }

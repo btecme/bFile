@@ -18,6 +18,9 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+// bFile: add-ons are excluded; saved settings and local installations cannot enable them.
+pub const ENABLED: bool = false;
+
 pub const MANIFEST_URL: &str = "https://raw.githubusercontent.com/gelenmedya/rustyfiles/main/addons.json";
 
 #[derive(Clone, Debug, Deserialize)]
@@ -253,6 +256,8 @@ pub fn add_desktop_link(id: &str) -> Result<(), String> {
 /// shortcuts where the user made one. Blocking (COM, a few small files): off the interface thread. A test copy and the portable
 /// copy leave the Start menu and the desktop alone.
 pub fn sync_start_entries() {
+    // bFile: do not discover, migrate or advertise add-on installations.
+    if !ENABLED { return ; }
     if keeps_own_folder() {
         return;
     }
@@ -302,6 +307,8 @@ pub(crate) fn dir_of(id: &str) -> Option<PathBuf> {
 /// leaves the add-on working from its old place. The browser extension's folder is NOT moved: a browser remembers an extension
 /// loaded by hand by its folder ([`extension_dir`]).
 pub fn move_out_of_the_app_folder() -> Vec<String> {
+    // bFile: do not discover, migrate or advertise add-on installations.
+    if !ENABLED { return Vec::new(); }
     let (Some(old), Some(new)) = (old_root(), root()) else { return Vec::new() };
     if old == new || !old.is_dir() {
         return Vec::new();
@@ -388,6 +395,8 @@ fn program_file(dir: &Path, id: &str, exe: &str) -> bool {
 
 /// The version of `id` that is installed, if one is.
 pub fn installed(id: &str) -> Option<Installed> {
+    // bFile: do not discover, migrate or advertise add-on installations.
+    if !ENABLED { return None; }
     let d = dir_of(id)?;
     let i: Installed = serde_json::from_slice(&std::fs::read(d.join(INSTALLED)).ok()?).ok()?;
     (valid_version(&i.version) && program_file(&d.join(&i.version), id, &i.exe)).then_some(i)
@@ -396,6 +405,8 @@ pub fn installed(id: &str) -> Option<Installed> {
 /// Whether any add-on at all is installed (a folder with its `installed.json` in the add-ons' folder, or in the one they were kept
 /// in before): the background check asks the web for the list only then. Reads a folder: call it off the interface thread.
 pub fn any_installed() -> bool {
+    // bFile: do not discover, migrate or advertise add-on installations.
+    if !ENABLED { return false; }
     [root(), old_root()].into_iter().flatten().any(|r| holds_an_addon(&r))
 }
 
@@ -498,6 +509,8 @@ fn unpack_extension(dir: &Path, file: &FileRef, cancelled: &dyn Fn() -> bool) ->
 
 /// Puts the browser extension of `info` ready in its folder ([`extension_dir`]): downloaded, checked, unpacked. Blocking.
 pub fn install_extension(info: &AddonInfo, cancelled: &dyn Fn() -> bool) -> Result<PathBuf, String> {
+    // bFile: reject acquisition before filesystem or network activity (including manifest overrides).
+    if !ENABLED { return Err("Add-ons are disabled in bFile".into()); }
     let file = info.extension.as_ref().ok_or_else(|| format!("{} has no browser extension in the list", info.name))?;
     let ext = extension_dir(&info.id).ok_or("no folder for add-ons")?;
     let dir = ext.parent().ok_or("no folder for add-ons")?;
@@ -588,6 +601,8 @@ fn proxy_url(server: &str) -> Option<String> {
 
 /// Reads the list (blocking: call it off the UI thread).
 pub fn fetch_manifest() -> Result<Manifest, String> {
+    // bFile: reject acquisition before filesystem or network activity (including manifest overrides).
+    if !ENABLED { return Err("Add-ons are disabled in bFile".into()); }
     let from = std::env::var("RUSTYFILES_ADDONS_MANIFEST").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| MANIFEST_URL.to_string());
     serde_json::from_slice(&read_source(&from)?).map_err(|e| e.to_string())
 }
@@ -842,6 +857,8 @@ fn package_layout(staging: &Path, id: &str, version: &str, arch: &str) -> (PathB
 /// Installs (or updates to) `info`'s version for this machine: download, SHA-256 check, unpack beside any older version, switch
 /// `installed.json`, remove the older versions. Blocking.
 pub fn install(info: &AddonInfo, progress: &dyn Fn(u64, u64), cancelled: &dyn Fn() -> bool) -> Result<Installed, String> {
+    // bFile: reject acquisition before filesystem or network activity (including manifest overrides).
+    if !ENABLED { return Err("Add-ons are disabled in bFile".into()); }
     let file = info.file().ok_or_else(|| format!("no {} build of {}", arch(), info.name))?;
     if !valid_version(&info.version) {
         return Err(format!("the list names a version that is no plain version: {:?}", info.version));
@@ -1504,5 +1521,28 @@ mod tests {
         assert_eq!(a.screenshots.len(), 2);
         let old: Manifest = serde_json::from_str(r#"{"addons":[{"id":"x","name":"X","version":"1.0.0","license":"MIT","source":""}]}"#).unwrap();
         assert!(old.addons[0].summary.is_none() && old.addons[0].screenshots.is_empty());
+    }
+}
+
+// bFile: exclusion regression checks; no network or local installations are required.
+#[cfg(test)]
+mod bfile_exclusion_tests {
+    #[test]
+    fn store_is_off_and_installed_helpers_are_hidden() {
+        assert!(!super::ENABLED);
+        assert!(super::installed("hyperdrive").is_none());
+        assert!(super::program("hyperdownload").is_none());
+        assert!(!super::any_installed());
+        assert!(super::fetch_manifest().is_err());
+        assert!(crate::hyperdownload::running().is_none());
+        assert!(crate::hyperdownload::connect().is_err());
+        assert!(!crate::settings_nav::on_this_system(crate::settings_nav::Sub::Addons));
+    }
+
+    #[test]
+    fn installation_and_extension_fail_before_acquisition() {
+        let info: super::AddonInfo = serde_json::from_str(r#"{"id":"hyperdrive","name":"hyperdrive","version":"1.0.0","license":"MIT","source":"","files":{}}"#).unwrap();
+        assert_eq!(super::install(&info, &|_, _| panic!("download started"), &|| false).unwrap_err(), "Add-ons are disabled in bFile");
+        assert_eq!(super::install_extension(&info, &|| false).unwrap_err(), "Add-ons are disabled in bFile");
     }
 }

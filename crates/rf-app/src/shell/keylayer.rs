@@ -559,7 +559,7 @@ static ROLE: std::sync::OnceLock<Role> = std::sync::OnceLock::new();
 /// without the registry key the default-file-manager setting writes (Directory Opus has the same trouble; their forum names a feature
 /// flag, 63202390). Catching the chord with the keyboard layer is what still works, as long as a rustyfiles process runs.
 pub fn win_e_wanted(role: Role, default_fm: bool, dock_enabled: bool) -> bool {
-    default_fm && (role == Role::Dock || !dock_enabled)
+    rf_win::BFILE_SHELL_INTEGRATION && default_fm && (role == Role::Dock || !dock_enabled) // bFile: leave Win+E to Windows.
 }
 
 /// Whether this process takes Ctrl+Shift+Esc for HyperTask: the setting is on, the add-on is installed, and (in the file manager's

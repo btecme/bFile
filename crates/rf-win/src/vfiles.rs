@@ -867,7 +867,8 @@ static DROP_DIR: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None)
 
 /// Where dropped virtual files are written, a folder per drop.
 pub fn drops_root() -> PathBuf {
-    std::env::temp_dir().join("rustyfiles-drop")
+    // bFile: application-owned virtual drops stay inside the portable bundle.
+    crate::portable::temp_dir().join("rustyfiles-drop")
 }
 
 /// A drop's folder that has been there this long is removed at a later drop (a copy out of it has long finished).

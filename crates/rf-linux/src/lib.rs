@@ -7,6 +7,9 @@
 #![cfg(target_os = "linux")]
 
 mod ops;
+// bFile: shared app code keeps shell takeover off on every platform.
+pub const BFILE_SHELL_INTEGRATION: bool = false;
+
 pub mod collate;
 pub mod convert_documents;
 mod devices;

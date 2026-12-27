@@ -36,7 +36,8 @@ use crate::theme::{self, Palette};
 /// The bundled pages, one file per release. A new release's file is listed here (a test fails for a file in the folder that is not).
 const FILES: &[&str] = &[include_str!("../whats_new/1.3.3.toml"), include_str!("../whats_new/1.3.4-beta.3.toml"), include_str!("../whats_new/1.3.4.toml")];
 
-const NOTES_URL: &str = "https://github.com/gelenmedya/rustyfiles/releases/tag/v";
+// bFile: manual release-page links lead only to the fork home.
+const NOTES_URL: &str = "BFILE_HOME";
 
 /// A text in both languages.
 #[derive(Debug, Deserialize)]
@@ -84,6 +85,14 @@ pub fn releases() -> &'static [Release] {
                 }
             })
             .collect();
+        // bFile: upstream release notes must not advertise excluded store/cloud add-ons.
+        if !crate::addons::ENABLED {
+            for release in &mut all {
+                release.cards.retain(|card| card.action.as_deref() != Some("addons"));
+                release.subtitle.en = release.subtitle.en.replace(", cloud storage", "");
+                release.subtitle.tr = release.subtitle.tr.replace(", bulut depolama", "");
+            }
+        }
         all.sort_by_key(|r| std::cmp::Reverse(core_of(&r.version)));
         all
     })
@@ -192,9 +201,14 @@ pub fn has_page_for_running_version() -> bool {
 /// The recorded version the page of this start lists skipped versions from (`Decision::since`).
 static SINCE: Mutex<Option<Core>> = Mutex::new(None);
 
+// bFile: keep the bundled renderer available for restored tabs without automatic promotion.
+fn upstream_announcements_enabled() -> bool { false }
+
 /// The first main window of a process is up: decide, record, and open the page after the window has settled. Called once per process;
 /// a later window never offers it.
 pub fn offer(cx: &mut App) {
+    // bFile: upstream release announcements are not announcements for this independent fork.
+    if !upstream_announcements_enabled() { return; }
     static OFFERED: AtomicBool = AtomicBool::new(false);
     if OFFERED.swap(true, Ordering::Relaxed) {
         return;
@@ -294,9 +308,9 @@ fn action_place(name: &str) -> Option<Place> {
     }))
 }
 
-fn open_notes(version: String) {
+fn open_notes(_version: String) {
     std::thread::spawn(move || {
-        let _ = rf_win::shell::open(std::path::Path::new(&format!("{NOTES_URL}{version}")));
+        let _ = rf_win::shell::open(std::path::Path::new(NOTES_URL));
     });
 }
 
@@ -347,7 +361,7 @@ pub fn render(p: &Palette, cx: &App, scroll: &ScrollHandle) -> AnyElement {
                 .hover(|s| s.opacity(0.8))
                 .on_click(move |_, _, _| open_notes(version.clone()))
                 .child(Icon::new(L::ExternalLink).size(icon::SM).text_color(p.accent))
-                .child(t!("Tüm sürüm notlarını GitHub'da oku")),
+                .child("bFile"),
         );
     }
 

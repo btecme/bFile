@@ -476,6 +476,9 @@ fn too_large_for_bin(p: &Path) -> bool {
         return false;
     }
     let settings = crate::organize::bin_settings(p);
+    // bFile: deterministic per-thread bin limits in safety tests; never writes user settings.
+    #[cfg(test)]
+    let settings = bfile_safety::BIN_SETTINGS.with(|s| s.get()).unwrap_or(settings);
     !settings.disabled && !crate::organize::bin_accepts(settings, crate::fastrecycle::size_of_parallel(p).0)
 }
 
@@ -1810,3 +1813,8 @@ mod tests {
         assert!(!super::probe::opened(&seen, "OperationStatusWindow"), "the engine showed its progress window: {seen:?}");
     }
 }
+
+// bFile: exercise the real recycle orchestration without deleting through the shell.
+#[cfg(test)]
+#[path = "bfile_fileops_tests.rs"]
+mod bfile_safety;

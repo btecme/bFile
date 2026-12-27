@@ -341,6 +341,9 @@ impl WallpaperReader for SystemWallpaper {
 /// The settings file was (re)read, or the host started: brings cover mode in line with the dock switch and the part's own value
 /// (`dock::parts`).
 pub fn on_settings(cx: &mut App) {
+    // bFile: Windows shell integration stays off, including recovery paths.
+    if !rf_win::BFILE_SHELL_INTEGRATION { return; }
+
     // the choices for the system icons (Settings -> Masaüstü) are taken first, so that a desktop that starts now reads them; one that
     // is running reads its items again when they changed
     if cx.try_global::<Settings>().is_some_and(super::desktop::choices::update_from_settings)

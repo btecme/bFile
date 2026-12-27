@@ -344,6 +344,9 @@ pub(crate) enum DialogReg {
 /// (`installer::dialogs_on_by_default`, issue 3007). An uninstall takes the registration away without it, so installing again
 /// starts with the dialogs on.
 pub(crate) fn set_file_dialogs(on: bool) -> anyhow::Result<()> {
+    // bFile: Windows shell integration stays off, including recovery paths.
+    if !rf_win::BFILE_SHELL_INTEGRATION { anyhow::ensure!(!on, "Dialog replacement is disabled in bFile"); return Ok(()); }
+
     let r = if on { dialog_registration(DialogReg::Enable).map(|_| ()) } else { rf_win::dialog_reg::disable(rf_win::dialog_reg::CLASSES) };
     if r.is_ok() {
         mark_file_dialogs_off(!on);
@@ -379,6 +382,9 @@ pub(crate) fn file_dialogs_turned_off_by_hand() -> bool {
 /// together, as at an update, deleted each other's copy), and a registration of ours whose DLL is gone, with no copy to point it at
 /// instead, is removed. Returns whether the registration changed.
 pub(crate) fn dialog_registration(mode: DialogReg) -> anyhow::Result<bool> {
+    // bFile: portable builds never take over Windows integration.
+    if !rf_win::BFILE_SHELL_INTEGRATION { anyhow::ensure!(mode != DialogReg::Enable, "Dialog replacement is disabled in bFile"); return Ok(false); }
+
     use rf_win::dialog_reg as reg;
     let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or_else(|| anyhow::anyhow!("no LOCALAPPDATA"))?).join("rustyfiles").join("dialog");
     // nothing of ours registered and no copies kept: nothing to follow, and no folder is made (issue 657: the portable copy made
@@ -1289,6 +1295,8 @@ pub fn main() {
     if std::env::args().nth(1).as_deref() == Some(shell::probe::ARG) {
         std::process::exit(shell::probe::run());
     }
+    // bFile: explicit shell takeover commands cannot bypass hidden settings.
+    if matches!(std::env::args().nth(1).as_deref(), Some("--shell" | "--shell-restart")) { return; }
     // Velopack (installer / updater): first, it may run an install hook and exit
     installer::startup();
     // A folder opened while rustyfiles already runs: handed over before anything else of the start is done (see `early_handover`)
@@ -1314,7 +1322,8 @@ pub fn main() {
         .init();
     start_mark("logging");
     // before any desktop of ours runs: Explorer's icons left hidden by a dock that was killed are shown again (issue 2782)
-    shell::cover::recover_explorer_icons();
+    // bFile: do not alter another file manager's desktop state on startup.
+    if rf_win::BFILE_SHELL_INTEGRATION { shell::cover::recover_explorer_icons(); }
     // `rustyfiles --shell-restart [--log=<filter>|--log=off]`: the running shell host (or dock) ends and starts again, the guard does not
     // count it as a crash; with `--log` the new one logs with that filter (kept in log-filter.txt until `--log=off`)
     if std::env::args().nth(1).as_deref() == Some("--shell-restart") {
@@ -1344,7 +1353,7 @@ pub fn main() {
     // rustyfiles is this session's shell but its guard is gone (an update ends it): started again first (see `shell::lost_guard`).
     // Only a start the user means (Velopack starts the app with no argument): never the background start, which a guard (or
     // Explorer) makes, and never a test copy.
-    if std::env::var_os("RUSTYFILES_CONFIG_DIR").is_none() && std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_none() && shell::lost_guard::looks_at_start(std::env::args().nth(1).as_deref()) {
+    if rf_win::BFILE_SHELL_INTEGRATION && std::env::var_os("RUSTYFILES_CONFIG_DIR").is_none() && std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_none() && shell::lost_guard::looks_at_start(std::env::args().nth(1).as_deref()) {
         std::thread::spawn(shell::lost_guard::restart_if_lost);
     }
 
@@ -1537,7 +1546,7 @@ pub fn main() {
     // (nor from a portable copy while the installed one is there: those registrations are the installed copy's, discussion 1208)
     let portable_beside_installed = rf_win::portable::data_dir().is_some()
         && std::env::var_os("LOCALAPPDATA").is_some_and(|d| std::path::Path::new(&d).join(r"rustyfiles\current\rustyfiles.exe").is_file());
-    let registers = pick.is_none() && !dock && !switcher_preview && std::env::var_os("RUSTYFILES_CONFIG_DIR").is_none() && !portable_beside_installed;
+    let registers = rf_win::BFILE_SHELL_INTEGRATION && pick.is_none() && !dock && !switcher_preview && std::env::var_os("RUSTYFILES_CONFIG_DIR").is_none() && !portable_beside_installed;
     let _ = std::thread::Builder::new().name("rf-start-checks".into()).spawn(move || {
         // copies opened/copied out of archives days ago, and drops from archivers a transfer never finished with
         if !dock {

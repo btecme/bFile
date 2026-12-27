@@ -61,6 +61,9 @@ pub struct Facts {
 
 /// Whether a tip is answered already (either way) or what it offers is on already.
 fn settled(t: Tip, s: &Settings, f: &Facts) -> bool {
+    // bFile: Windows shell integration stays off, including recovery paths.
+    if matches!(t, Tip::FileManager | Tip::CatchExplorer | Tip::Archives | Tip::Dock) { return true; }
+
     s.tips_done.iter().any(|d| d == t.key())
         || match t {
             Tip::FileManager => f.file_manager,
@@ -559,6 +562,9 @@ impl Item {
 
     /// Shown at all: the dialogs need their DLL beside the program, the administrator switch a feature that uses it.
     fn offered(self, n: &Now) -> bool {
+    // bFile: portable builds never take over Windows integration.
+    if matches!(self, Item::FileManager | Item::CatchExplorer | Item::Dialogs | Item::Archives | Item::Dock) { return false; }
+
         // Linux has no Explorer to replace or catch, no dock or HyperGlass, no Windows dialogs, archive page or start-up entry:
         // a switch for one of them did nothing there
         if cfg!(target_os = "linux") && self != Item::Background {
@@ -609,6 +615,9 @@ fn open_default_apps() {
 }
 
 fn turn(item: Item, on: bool, cx: &mut App) {
+    // bFile: portable builds never take over Windows integration.
+    if matches!(item, Item::FileManager | Item::CatchExplorer | Item::Dialogs | Item::Archives) { return; }
+
     match item {
         Item::FileManager => in_background(cx, move || {
             let classes = rf_win::default_fm::CLASSES;

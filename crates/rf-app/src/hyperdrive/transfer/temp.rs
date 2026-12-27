@@ -24,7 +24,8 @@ fn primary() -> Option<PathBuf> {
 }
 
 fn fallback() -> PathBuf {
-    std::env::temp_dir().join("rustyfiles-cloud")
+    // bFile: cloud scratch remains portable even when this optional feature is disabled.
+    crate::settings::temp_dir().join("rustyfiles-cloud")
 }
 
 fn directory(path: &Path) -> bool {

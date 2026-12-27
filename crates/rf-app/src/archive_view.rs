@@ -732,7 +732,8 @@ pub fn list_inside(archive: &Path, inner: &Path) -> anyhow::Result<Vec<Entry>> {
 
 /// Where items opened or copied out of archives are extracted.
 pub(crate) fn temp_root() -> PathBuf {
-    std::env::temp_dir().join("rustyfiles-arsiv")
+    // bFile: extracted previews stay in portable scratch.
+    crate::settings::temp_dir().join("rustyfiles-arsiv")
 }
 
 /// The copies the last drag out of an archive was made of, each with the member it was extracted from. A drop only sees the

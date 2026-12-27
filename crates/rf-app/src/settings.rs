@@ -18,7 +18,9 @@ pub(crate) trait SettingsExt {
 
 impl SettingsExt for Settings {
     fn load() -> Self {
-        let s = Settings::load_raw();
+        let mut s = Settings::load_raw();
+        // bFile: old/imported settings cannot opt into excluded add-ons.
+        if !crate::addons::ENABLED { s.hyperdrive_enabled = false; s.addons_auto_update = false; }
         s.apply_side_effects();
         s
     }
@@ -311,7 +313,11 @@ pub(crate) fn window_theme_changed(old: &Settings, new: &Settings) -> bool {
 /// Mutates the global settings, applies side effects, saves in the background and refreshes windows.
 pub fn update(cx: &mut App, f: impl FnOnce(&mut Settings)) {
     let old = cx.global::<Settings>().clone();
-    cx.update_global::<Settings, _>(|s, _| f(s));
+    cx.update_global::<Settings, _>(|s, _| {
+        f(s);
+        // bFile: enforce the same policy after imports and settings edits.
+        if !crate::addons::ENABLED { s.hyperdrive_enabled = false; s.addons_auto_update = false; }
+    });
     #[cfg(windows)]
     if old.hyperdrive_enabled && !cx.global::<Settings>().hyperdrive_enabled
         && crate::hyperdrive::mount::defer(crate::hyperdrive::mount::End::Disable, cx) {
@@ -1312,10 +1318,8 @@ fn sync_name_index(on: bool, excluded: &[String], hard_drives: bool, drives: &[S
             return;
         }
         // a copy with its own settings folder (tests, portable) keeps its index there too
-        let dir = match std::env::var_os("RUSTYFILES_CONFIG_DIR").map(std::path::PathBuf::from).or_else(rf_win::portable::data_dir) {
-            Some(cfg) => cfg.join("index"),
-            None => std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, std::path::PathBuf::from).join("rustyfiles").join("index"),
-        };
+        // bFile: use the same isolated root as settings; no AppData or system-temp fallback.
+        let Some(dir) = local_data_dir().map(|d| d.join("index")) else { return };
         // RUSTYFILES_INDEX_ROOTS="E:\;F:\" picks the roots (testing)
         let roots = match std::env::var("RUSTYFILES_INDEX_ROOTS") {
             Ok(v) => v.split(';').filter(|s| !s.is_empty()).map(std::path::PathBuf::from).collect(),

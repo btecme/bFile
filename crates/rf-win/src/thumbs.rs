@@ -191,7 +191,8 @@ pub fn set_video_thumbnail(f: fn(&Path, u32) -> Option<Bgra>) {
 
 /// The folder of [`stand_in`]s.
 fn stand_in_dir() -> std::path::PathBuf {
-    std::env::temp_dir().join("rustyfiles-icon-types")
+    // bFile: icon stand-ins are application-owned cache files.
+    crate::portable::temp_dir().join("rustyfiles-icon-types")
 }
 
 /// A local stand-in whose icon is a type's, for an item the shell cannot be asked about: one on an SFTP server, whose

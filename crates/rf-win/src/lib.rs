@@ -2,6 +2,9 @@
 //!
 //! Every function here may block (disk, network, shell extensions). Never call them on the UI thread.
 
+// bFile: one fail-closed boundary for optional Windows takeover paths.
+pub const BFILE_SHELL_INTEGRATION: bool = false;
+
 pub mod accent;
 pub mod activate;
 pub mod appvolume;

@@ -2368,3 +2368,8 @@ mod tests {
         assert!(!same_readers(&mut ShortReader { data: &a[..99], step: 7 }, &mut ShortReader { data: &a, step: 13 }, &mut ba, &mut bb).unwrap());
     }
 }
+
+// bFile: isolated regressions against the real copy/rename engine.
+#[cfg(test)]
+#[path = "bfile_fastcopy_tests.rs"]
+mod bfile_safety;

@@ -12,6 +12,9 @@ use velopack::sources::{GithubSource, UpdateSource};
 use velopack::{VelopackAsset, VelopackAssetFeed};
 use velopack::{UpdateCheck, UpdateInfo, UpdateManager, VelopackApp};
 
+// bFile: portable releases never contact or install upstream updates, even with old settings.
+const SELF_UPDATES_ENABLED: bool = false;
+
 pub const REPO: &str = "https://github.com/gelenmedya/rustyfiles";
 /// AppUserModelID of the installed app (Velopack names shortcuts "velopack.<pack id>").
 pub const APP_ID: &str = "velopack.rustyfiles";
@@ -56,12 +59,9 @@ pub fn applies_update_at_start(first_arg: Option<&str>, packaged: bool, pending:
 
 /// First thing in `main`: Velopack's install / update / uninstall hooks run here and exit.
 pub fn startup() {
-    let first = std::env::args().nth(1);
-    // one value only: the settings are loaded properly later, with their side effects (a full parse here also delayed every forwarded launch)
-    let dismissed = crate::settings::Settings::dismissed_update_only();
-    let pending = dismissed.as_ref().and_then(|_| manager()).and_then(|um| um.get_update_pending_restart()).map(|asset| asset.Version);
+    // bFile: keep install/uninstall hooks, but never apply a cached upstream package.
     VelopackApp::build()
-        .set_auto_apply_on_startup(applies_update_at_start(first.as_deref(), rf_win::package::is_packaged(), pending.as_deref(), dismissed.as_deref()))
+        .set_auto_apply_on_startup(false)
         // (an install registers nothing new by itself: what a new install may take over is asked in its first window, `ask_first_start`)
         .on_after_install_fast_callback(|_| after_install_or_update())
         .on_after_update_fast_callback(|_| {
@@ -75,6 +75,9 @@ pub fn startup() {
 /// Registrations that are on follow this install: the default file manager, DirectLook's start
 /// with Windows, and the Open/Save dialog DLL (a per-build copy).
 fn after_install_or_update() {
+    // bFile: Windows shell integration stays off, including recovery paths.
+    if !rf_win::BFILE_SHELL_INTEGRATION { return; }
+
     let Ok(me) = std::env::current_exe().map(|e| rf_win::package::launch_path(&e)) else { return };
     if rf_win::default_fm::is_enabled(rf_win::default_fm::CLASSES) {
         let _ = rf_win::default_fm::enable(&me.display().to_string(), rf_win::default_fm::CLASSES);
@@ -202,6 +205,8 @@ static IMPORTANCE_LEARNED: Mutex<Option<String>> = Mutex::new(None);
 /// when an update was downloaded; on any failure the update is an ordinary one. Blocking. The same waiting version is asked about
 /// once. Every check used to spend one more GitHub call on notes it had already read (issue 3701).
 fn learn_importance(target: &str) {
+    // bFile: upstream update and promotion paths are disabled for this fork.
+    if !SELF_UPDATES_ENABLED { return; }
     if IMPORTANCE_LEARNED.lock().unwrap_or_else(|p| p.into_inner()).as_deref() == Some(target) {
         return;
     }
@@ -238,6 +243,8 @@ static PENDING: Mutex<Option<UpdateInfo>> = Mutex::new(None);
 static AVAILABLE: Mutex<Option<UpdateInfo>> = Mutex::new(None);
 
 pub fn state() -> State {
+    // bFile: upstream update and promotion paths are disabled for this fork.
+    if !SELF_UPDATES_ENABLED { return State::NotInstalled; }
     STATE.lock().unwrap().clone().unwrap_or(State::Idle)
 }
 
@@ -332,6 +339,8 @@ pub fn is_beta(version: &str) -> bool {
 }
 
 fn manager() -> Option<UpdateManager> {
+    // bFile: upstream update and promotion paths are disabled for this fork.
+    if !SELF_UPDATES_ENABLED { return None; }
     // a beta or nightly copy follows at least its own channel (`UpdateChannel::effective`); pre-releases are asked for
     // whenever the channel is not Stable, and the feed is then narrowed to the channel's own releases
     let channel = update_channel().effective(env!("CARGO_PKG_VERSION"));
@@ -452,6 +461,8 @@ fn rate_limit_left(limited_at: Option<std::time::Instant>, now: std::time::Insta
 }
 
 fn check_with(download: bool, quiet: bool) {
+    // bFile: upstream update and promotion paths are disabled for this fork.
+    if !SELF_UPDATES_ENABLED { return; }
     if std::env::var_os("RUSTYFILES_FAKE_UPDATE").is_some() {
         return fake_check(download);
     }
@@ -548,6 +559,8 @@ fn check_with(download: bool, quiet: bool) {
 /// Downloads the update a check found and left (`State::Available`), or looks again and downloads when there is none kept.
 /// Blocking: call off the UI thread.
 pub fn download_available() {
+    // bFile: upstream update and promotion paths are disabled for this fork.
+    if !SELF_UPDATES_ENABLED { return; }
     if std::env::var_os("RUSTYFILES_FAKE_UPDATE").is_some() {
         return fake_download();
     }
@@ -570,6 +583,8 @@ fn progress_state(version: &str, pct: i16) -> State {
 
 /// Downloads `info` and makes it the update applied at the next start.
 fn fetch(um: &UpdateManager, info: UpdateInfo) {
+    // bFile: upstream update and promotion paths are disabled for this fork.
+    if !SELF_UPDATES_ENABLED { return; }
     let v = info.TargetFullRelease.Version.clone();
     set(State::Downloading(v.clone(), 0));
     // Velopack reports 0–100 on a channel; mirror it into the state while it downloads
@@ -598,6 +613,8 @@ fn fetch(um: &UpdateManager, info: UpdateInfo) {
 /// Starts the background checks: soon after start, then every 2 hours (when auto-download is
 /// on; the Check button works either way). Calls `changed` on the UI thread after each.
 pub fn spawn_checks(cx: &mut gpui::App, changed: impl Fn(&mut gpui::App) + 'static) {
+    // bFile: upstream update and promotion paths are disabled for this fork.
+    if !SELF_UPDATES_ENABLED { return; }
     // test copies don't look for updates, unless they fake one (RUSTYFILES_FAKE_UPDATE)
     let fake = std::env::var_os("RUSTYFILES_FAKE_UPDATE").is_some();
     // the Store edition: the Store updates it, the checks below ask the Store (asked first, so that a test copy of the package says
@@ -648,6 +665,8 @@ pub async fn redraw_while_busy(cx: &mut gpui::AsyncApp) {
 /// the window came back without the folders that were open (issue 3684). Deferred, so that the window whose button was pressed is
 /// not asked for its session while it handles the click.
 pub fn restart_to_update_saving(cx: &mut gpui::App) {
+    // bFile: upstream update and promotion paths are disabled for this fork.
+    if !SELF_UPDATES_ENABLED { return; }
     cx.defer(|cx| {
         crate::workspace::save_all_sessions(cx);
         std::thread::spawn(restart_to_update);
@@ -657,6 +676,8 @@ pub fn restart_to_update_saving(cx: &mut gpui::App) {
 /// Restarts into the downloaded update. DirectLook is asked to quit first (its exe is replaced). From the interface, call
 /// [`restart_to_update_saving`].
 pub fn restart_to_update() {
+    // bFile: upstream update and promotion paths are disabled for this fork.
+    if !SELF_UPDATES_ENABLED { return; }
     // (inside a package the new version would land in the package's private folder: see `applies_update_at_start`)
     if let Some(package) = rf_win::package::full_name() {
         log::warn!("update: not applied, this process runs inside the package {package}");
@@ -697,6 +718,8 @@ pub fn restart_to_update() {
 
 /// The one-time "star it on GitHub" strip: after a week and 30 starts, until answered.
 pub fn star_due(s: &crate::settings::Settings) -> bool {
+    // bFile: upstream update and promotion paths are disabled for this fork.
+    if !SELF_UPDATES_ENABLED { return false; }
     let now = chrono::Utc::now().timestamp_millis();
     !s.star_asked && s.first_start_ms > 0 && s.starts >= 30 && now - s.first_start_ms >= 7 * 24 * 3600 * 1000
 }
@@ -709,6 +732,8 @@ const DAY_MS: i64 = 24 * 3600 * 1000;
 /// The "buy me a coffee" strip: after two weeks and 40 starts, then again some weeks after each
 /// answer, until turned off. Never on the same day as the star strip.
 pub fn donate_due(s: &crate::settings::Settings) -> bool {
+    // bFile: upstream update and promotion paths are disabled for this fork.
+    if !SELF_UPDATES_ENABLED { return false; }
     donate_due_at(s, chrono::Utc::now().timestamp_millis())
 }
 
@@ -804,6 +829,9 @@ static FIRST_START_ASK: std::sync::atomic::AtomicBool = std::sync::atomic::Atomi
 /// and Microsoft Defender's cloud named it Trojan:Win32/Malgent and removed it from people's downloads (issues 3698, 3746, 2422).
 /// The same registrations after a Yes in a window are the user's choice, and an automated run never gets there.
 pub fn ask_first_start(cx: &mut gpui::App) {
+    // bFile: portable builds never take over Windows integration.
+    if !rf_win::BFILE_SHELL_INTEGRATION { return; }
+
     if !FIRST_START_ASK.swap(false, std::sync::atomic::Ordering::Relaxed) {
         return;
     }
@@ -1044,54 +1072,24 @@ mod tests {
         assert!(!newer_than_waiting("1.3.0", "1.4.0-nightly.20261218.abc1234"));
     }
 
+    // bFile: upstream prompts stay absent even with a long-lived imported configuration.
     #[test]
-    fn coffee_strip_now_and_then() {
-        let now = chrono::Utc::now().timestamp_millis();
+    fn upstream_promotions_and_self_updates_stay_disabled() {
         let mut s = crate::settings::Settings::default();
-        // (a copy that does not run in the background: its count of starts always moved)
-        s.run_in_background = false;
-        s.star_asked = true;
-        s.first_start_ms = now - 15 * DAY_MS;
-        s.starts = 39;
-        assert!(!donate_due(&s)); // too few starts
-        s.starts = 40;
-        assert!(donate_due(&s));
-        s.first_start_ms = now - 13 * DAY_MS;
-        assert!(!donate_due(&s)); // not two weeks yet
-        s.first_start_ms = now - 15 * DAY_MS;
-        donate_answered(&mut s, false);
-        assert!(!donate_due(&s) && s.donate_seen == 1); // "later": a month away
-        s.donate_next_ms = now - 1;
-        assert!(donate_due(&s));
-        donate_answered(&mut s, true);
-        assert!(s.donate_next_ms - now >= 119 * DAY_MS); // after a coffee: four months
-        s.donate_next_ms = 0;
-        s.donate_never = true;
+        s.first_start_ms = chrono::Utc::now().timestamp_millis() - 365 * DAY_MS;
+        s.starts = 1000;
+        assert!(!star_due(&s));
         assert!(!donate_due(&s));
-        // never together with the star strip
-        let mut t = crate::settings::Settings::default();
-        t.first_start_ms = now - 15 * DAY_MS;
-        t.starts = 50;
-        assert!(star_due(&t) && !donate_due(&t));
+        assert!(manager().is_none());
+        check(false);
+        check(true);
+        check_quietly(true);
+        download_available();
+        restart_to_update();
+        assert_eq!(state(), State::NotInstalled);
+        assert!(!busy());
     }
 
-    #[test]
-    fn star_strip_waits_a_week_and_30_starts() {
-        let now = chrono::Utc::now().timestamp_millis();
-        let week = 7 * 24 * 3600 * 1000;
-        let mut s = crate::settings::Settings::default();
-        assert!(!star_due(&s)); // never started
-        s.first_start_ms = now - week - 1;
-        s.starts = 29;
-        assert!(!star_due(&s));
-        s.starts = 30;
-        assert!(star_due(&s));
-        s.first_start_ms = now - week + 60_000;
-        assert!(!star_due(&s)); // not a week yet
-        s.first_start_ms = now - week - 1;
-        s.star_asked = true;
-        assert!(!star_due(&s));
-    }
 }
 
 #[cfg(test)]

@@ -646,12 +646,16 @@ static WAITING: std::sync::Mutex<Vec<AddonInfo>> = std::sync::Mutex::new(Vec::ne
 
 /// The first add-on update waiting, as "hyperdownload 0.3.0", for the status bar.
 pub fn update_waiting() -> Option<String> {
+    // bFile: no store update affordance.
+    if !addons::ENABLED { return None; }
     WAITING.lock().ok()?.first().map(|i| format!("{} {}", i.name, i.version))
 }
 
 /// Starts the background checks for add-on updates. (A test copy with its own `RUSTYFILES_CONFIG_DIR` has its own add-ons there,
 /// so it checks and updates only those; `RUSTYFILES_ADDONS_MANIFEST` gives it a list of its own.)
 pub fn start_checks(cx: &mut App) {
+    // bFile: no background store requests or automatic add-on updates.
+    if !addons::ENABLED { return; }
     cx.spawn(async move |cx| {
         cx.background_executor().timer(std::time::Duration::from_secs(30)).await;
         loop {
@@ -2058,6 +2062,8 @@ fn themes_section(p: &Palette, cols: usize, cx: &mut App) -> Vec<AnyElement> {
 }
 
 pub fn page(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
+    // bFile: hide store contents and settings-search collection, including cached listings.
+    if !addons::ENABLED { return Vec::new(); }
     // Settings' search reads every page: the installed add-ons' settings are found by name, the list from the web or not
     if crate::settings_view::collecting() {
         let manifest = state(cx).manifest.clone().and_then(Result::ok);

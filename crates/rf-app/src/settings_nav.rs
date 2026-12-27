@@ -90,7 +90,8 @@ pub const CATS: [(Cat, L, &str); 12] = [
     (Cat::Search, L::Search, "Arama"),
     (Cat::Shell, L::PanelBottom, "Dock ve kabuk"),
     (Cat::Look, L::Eye, "DirectLook"),
-    (Cat::Addons, L::Package, "Eklentiler"),
+    // bFile: keep unrelated Ferry/Organizer pages under a neutral tools category.
+    (Cat::Addons, L::Package, "Araçlar"),
     (Cat::Advanced, L::Wrench, "Gelişmiş"),
     (Cat::About, L::Info, "Hakkında"),
 ];
@@ -188,7 +189,10 @@ pub fn cat_of(sub: Sub) -> Cat {
 /// Whether a sub-page has something on this system. On Linux the Dock and the rustyfiles desktop do not exist yet (they are
 /// Windows' shell), and their pages were empty: they are left out of the list, the search and the links to them.
 pub fn on_this_system(sub: Sub) -> bool {
-    !(cfg!(target_os = "linux") && matches!(sub, Sub::DockGeneral | Sub::DockLeft | Sub::DockMiddle | Sub::DockRight | Sub::Desktop))
+    // bFile: hide the store in cards, navigation and settings search.
+    if sub == Sub::Addons && !crate::addons::ENABLED { return false; }
+    // bFile: takeover pages are absent from navigation and search.
+    !matches!(sub, Sub::Integration | Sub::Desktop) && !(cfg!(target_os = "linux") && matches!(sub, Sub::DockGeneral | Sub::DockLeft | Sub::DockMiddle | Sub::DockRight))
 }
 
 /// A category's sub-pages that are ready, in order.
