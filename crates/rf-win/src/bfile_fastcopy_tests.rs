@@ -115,3 +115,25 @@ fn bfile_midstream_cancel_preserves_replacement_and_removes_partial() {
     assert_eq!(std::fs::metadata(&src).unwrap().len(), 16 << 20);
     assert!(!part_name(&dst, &r.tag).exists(), "CopyFile2 cancellation must remove its partial output");
 }
+
+thread_local! {
+    pub(super) static DISK_FULL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[test]
+fn bfile_disk_full_preserves_original_then_confirmed_overwrite_succeeds() {
+    let f = Fixture::new("space");
+    let (src, dst) = (f.0.join("source"), f.0.join("destination"));
+    std::fs::write(&src, b"new").unwrap();
+    std::fs::write(&dst, b"old").unwrap();
+    let t = tracker();
+    let r = run(&t);
+    let j = job(&src, &dst, true);
+    DISK_FULL.with(|flag| flag.set(true));
+    assert_eq!(run_job(&j, &r).unwrap_err().code(), windows::core::HRESULT::from_win32(112));
+    assert_eq!(std::fs::read(&src).unwrap(), b"new");
+    assert_eq!(std::fs::read(&dst).unwrap(), b"old");
+    assert!(!part_name(&dst, &r.tag).exists());
+    run_job(&j, &r).unwrap();
+    assert_eq!(std::fs::read(&dst).unwrap(), b"new");
+}

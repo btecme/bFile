@@ -127,6 +127,9 @@ enum InvitationAnswer {
 
 /// One place on Home. An unanswered invitation keeps it for every visit that local day, even after a restart.
 fn invitation_due(s: &Settings, f: &Facts) -> Option<Invitation> {
+    // bFile: upstream Discord and store-review invitations are not ours.
+    const UPSTREAM_INVITATIONS: bool = false;
+    if !UPSTREAM_INVITATIONS { return None; }
     if s.tips_off || f.busy || f.other_strip || same_day(s.strip_answered_ms, f.now_ms) {
         return None;
     }

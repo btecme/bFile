@@ -446,6 +446,8 @@ mod tests {
         let old_base = Table::try_from(Settings::default()).unwrap();
         let mut file = old_base.clone();
         file.insert("shell_desktop_cover".into(), Value::Boolean(true));
+        // bFile: check that an ordinary preference still survives both merge and policy.
+        file.insert("show_hidden".into(), Value::Boolean(!Settings::default().show_hidden));
         file.insert("a_key_from_the_future".into(), Value::String("kept".into()));
         // the old process, on exit, has only its session
         let old = Settings { session_tabs: vec!["C:\\x".into()], session_active: 0, ..Default::default() };
@@ -455,7 +457,8 @@ mod tests {
         assert_eq!(merged.get("a_key_from_the_future"), Some(&Value::String("kept".into())));
         let text = toml::to_string_pretty(&merged).unwrap();
         let back = Settings::parse_lenient_pub(&text).unwrap();
-        assert!(back.shell_desktop_cover);
+        assert!(!back.shell_desktop_cover, "importing another writer's file must not take over Explorer");
+        assert_ne!(back.show_hidden, Settings::default().show_hidden);
         assert_eq!(back.session_tabs, vec!["C:\\x".to_string()]);
     }
 

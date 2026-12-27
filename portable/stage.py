@@ -33,6 +33,9 @@ def replace(text):
 
     def sub(m):
         old = m[0]
+        # GPUI action namespaces and serde fields must still match Rust identifiers.
+        if text[m.end():].startswith(("::", "_desktop::")) or (old == "directlook" and text[m.end():].startswith("_enabled")):
+            return old
         if old.lower().startswith("gelen"):
             return brand["PUBLISHER"]
         new = look if old.lower().startswith("direct") else name
@@ -43,7 +46,7 @@ def replace(text):
             return new.lower()
         return new
 
-    text = legacy.sub(sub, text)
+    text = legacy.sub(sub, text.replace("bFile", name))
     for key, value in tokens.items():
         text = text.replace(key, value)
     return text
@@ -64,7 +67,7 @@ def rust(path, source):
                 s.strip('"') in ("rustyfiles", "directlook", "rustyfiles-launcher", "rustyfiles-open",
                                  "rustyfiles-elevated", "rustyfiles-shellguard")):
             return s
-        if s.endswith(('.svg"', '.png"', '.ico"', '.rc"', '.rs"')) and not s.startswith('r'):
+        if s.endswith(('.ico"', '.rc"', '.rs"')) or ('/assets/' in s and s.endswith(('.svg"', '.png"'))):
             return s
         return replace(s)
 
@@ -89,7 +92,7 @@ def stage():
         path = dest / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, path)
-        if rel.startswith("crates/") and path.suffix in (".rs", ".rc"):
+        if rel.startswith("crates/") and not rel.startswith("crates/rf-nearby/") and path.suffix in (".rs", ".rc"):
             original = path.read_text(encoding="utf8")
             s = rust(path, original) if path.suffix == ".rs" else "".join(
                 replace(line) if "VALUE " in line else line for line in original.splitlines(True))
@@ -130,6 +133,23 @@ def stage():
         path = app / "assets" / old
         shutil.copyfile(HERE / new, path)
         changed[path.relative_to(dest).as_posix()] = "placeholder artwork"
+    # Fail on missing hooks even if a later upstream change still compiles.
+    for rel, checks in {
+        "rf-app/src/actions.rs": ["rustyfiles::{action}"],
+        "rf-app/src/keymap_editor.rs": ['strip_prefix("rustyfiles::")'],
+        "rf-app/src/settings_reset.rs": ['"directlook_enabled"'],
+        "rf-app/src/installer.rs": [brand["ID"], "SELF_UPDATES_ENABLED: bool = false"],
+        "rf-app/src/settings_view.rs": [brand["CREDIT"], brand["UPSTREAM"], home],
+        "rf-app/src/addons.rs": ["ENABLED: bool = false"],
+        "rf-win/src/lib.rs": ["BFILE_SHELL_INTEGRATION: bool = false"],
+        "rf-win/src/portable.rs": [brand["DATA"]],
+        "rf-launcher/src/main.rs": [f'join("{name}.exe")'],
+        "rf-launcher/src/directlook.rs": [f'with_file_name("{name}.exe")'],
+        "rf-app/rustyfiles.rc": [name, brand["PUBLISHER"]],
+    }.items():
+        s = (dest / "crates" / rel).read_text(encoding="utf8")
+        if not all(check in s for check in checks):
+            raise ValueError(f"Review portable identity or gates: {rel}")
     (dest / "branding.json").write_text(json.dumps(changed, indent=2), encoding="utf8")
     return dest
 

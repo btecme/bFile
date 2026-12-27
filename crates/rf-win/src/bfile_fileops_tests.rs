@@ -111,3 +111,18 @@ fn bfile_refused_engine_item_is_only_retried_with_confirmation() {
     assert_eq!(*calls.borrow(), [false, true]);
     assert_eq!(std::fs::read(p).unwrap(), b"keep");
 }
+
+#[test]
+#[ignore = "Attended disposable Windows VM only; inspect and restore first item manually"]
+fn bfile_shell_recycle_vs_erase() {
+    let f = Fixture::new("attended");
+    BIN_SETTINGS.with(|s| s.set(None)); // real system policy, not the oversize fixture
+    let first = f.file("bfile-restore-me.txt");
+    let second = f.file("bfile-permanent.txt");
+    println!("Disposable fixtures: {first:?} {second:?}");
+    assert!(delete(std::slice::from_ref(&first), false).unwrap());
+    assert!(!first.exists());
+    assert!(delete(std::slice::from_ref(&second), true).unwrap());
+    assert!(!second.exists());
+    println!("Inspect the bin and restore the first item to another folder; second must be absent.");
+}

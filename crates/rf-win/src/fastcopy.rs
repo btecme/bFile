@@ -625,6 +625,11 @@ fn copy_file(src: &Path, dst: &Path, size: u64, run: &Run, restart: bool) -> win
         pProgressRoutine: Some(on_chunk),
         pvCallbackContext: &ctx as *const FileCtx as *mut core::ffi::c_void,
     };
+    // bFile: deterministic Windows disk-full fault at the OS boundary, test builds only.
+    #[cfg(test)]
+    if bfile_safety::DISK_FULL.with(|flag| flag.replace(false)) {
+        return Err(windows::core::Error::from_hresult(windows::core::HRESULT::from_win32(112)));
+    }
     let r = unsafe { CopyFile2(PCWSTR(s.as_ptr()), PCWSTR(d.as_ptr()), Some(&params)) };
     // whatever the callback didn't count (an empty file reports no chunk)
     run.add(size.max(1).saturating_sub(ctx.sent.get()), None);

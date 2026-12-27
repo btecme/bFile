@@ -59,7 +59,8 @@ pub fn applies_update_at_start(first_arg: Option<&str>, packaged: bool, pending:
 
 /// First thing in `main`: Velopack's install / update / uninstall hooks run here and exit.
 pub fn startup() {
-    // bFile: keep install/uninstall hooks, but never apply a cached upstream package.
+    // bFile: no Velopack hooks, cached package processing or uninstall actions.
+    if !SELF_UPDATES_ENABLED { return; }
     VelopackApp::build()
         .set_auto_apply_on_startup(false)
         // (an install registers nothing new by itself: what a new install may take over is asked in its first window, `ask_first_start`)

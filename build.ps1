@@ -1,0 +1,68 @@
+#requires -Version 7.4
+# bFile: upstream v1.3.4 x64 release payload, no Velopack, signing or publication.
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $true
+Push-Location $PSScriptRoot
+try {
+    if (git status --porcelain) { throw 'Build from a clean checkout' }
+    $rev = git rev-parse HEAD
+    $brand = Get-Content portable/identity.txt -Raw | ConvertFrom-StringData
+    $name = $brand.NAME
+    $target = 'x86_64-pc-windows-msvc'
+    python portable/check_cloud.py
+    $src = python portable/stage.py
+    $env:CARGO_TARGET_DIR = "$PSScriptRoot/target/cargo"
+    $out = "$PSScriptRoot/target/dist"
+    $stage = "$src/bundle"
+    $bin = "$env:CARGO_TARGET_DIR/$target/release"
+    $packages = @('-p','rf-app','-p','rf-dialog','-p','rf-shellguard','-p','rf-elevate','-p','rf-launcher')
+    $env:CARGO_PROFILE_TEST_DEBUG = '0'
+    Push-Location $src
+    try {
+        cargo test --locked --target $target -p rf-core -p rf-i18n -p rf-settings --lib
+        cargo test --locked --target $target -p rf-win --lib -- bfile_safety fastcopy::tests::moves_on_one_volume_rename_and_merge fileops::tests::without_a_shell_a_permanent_delete portable::tests --test-threads=1
+        cargo test --locked --target $target -p rf-app --lib -- bfile_exclusion_tests upstream_promotions_and_self_updates_stay_disabled saved_shortcuts_keep_their_action_names brand::tests --test-threads=1
+        cargo build --locked --release --target $target @packages
+        New-Item -ItemType Directory -Force "$stage/current",$out | Out-Null
+        $map = [ordered]@{
+            'rustyfiles-launcher.exe' = "$name.exe"
+            'rustyfiles.exe' = "current/$name.exe"
+            'directlook.exe' = "current/$($brand.LOOK).exe"
+            'rustyfiles-elevated.exe' = "current/$name-elevated.exe"
+            'rustyfiles-shellguard.exe' = "current/$name-shellguard.exe"
+            'rustyfiles_dialog.dll' = "current/$($name)_dialog.dll"
+        }
+        $hashes = [ordered]@{}
+        foreach ($entry in $map.GetEnumerator()) {
+            $dest = "$stage/$($entry.Value)"
+            Copy-Item "$bin/$($entry.Key)" $dest
+            $version = (Get-Item $dest).VersionInfo
+            if ($version.ProductName -cne $name -or $version.CompanyName -cne $brand.PUBLISHER) { throw "Wrong identity: $dest" }
+            $hashes[$entry.Value] = (Get-FileHash $dest).Hash
+        }
+        New-Item -ItemType File "$stage/.portable" | Out-Null
+        Copy-Item LICENSE,THIRD-PARTY-NOTICES.md,README.md "$stage/"
+        Copy-Item LICENSE "$stage/current/"
+        New-Item -ItemType Directory -Force "$stage/docs","$stage/crates/rf-ui/assets/icons" | Out-Null
+        Copy-Item "$PSScriptRoot/docs/UPSTREAM.md","$PSScriptRoot/docs/CLOUD-TEST-PLAN.md","$PSScriptRoot/docs/BFILE-AUDIT.md" "$stage/docs/"
+        Copy-Item crates/rf-ui/assets/icons/LICENSE-LUCIDE "$stage/crates/rf-ui/assets/icons/"
+        Copy-Item crates/rf-app/assets/fonts/*OFL.txt,crates/rf-app/assets/emoji/unicode-license.txt "$stage/"
+        python "$PSScriptRoot/portable/notices.py" "$stage/DEPENDENCIES.txt"
+        $record = [ordered]@{product=$name; publisher=$brand.PUBLISHER; commit=$rev; upstream=(Get-Content "$PSScriptRoot/portable/base.txt" -Raw).Trim(); target=$target; rustc=(rustc -V); cargo=(cargo -V); timeUtc=[DateTime]::UtcNow.ToString('o'); lockSha256=(Get-FileHash Cargo.lock).Hash; binaries=$hashes; tests='selected noninteractive gates only'; signed=$false}
+        $record | ConvertTo-Json -Depth 4 | Set-Content "$stage/build.json"
+        Copy-Item "$stage/build.json",branding.json $out
+        $zip = "$name-x64-portable.zip"
+        $tmp = "$src/$zip"
+        [IO.Compression.ZipFile]::CreateFromDirectory($stage, $tmp)
+        $z = [IO.Compression.ZipFile]::OpenRead($tmp)
+        try {
+            $entries = $z.Entries.FullName
+            foreach ($file in @($map.Values) + @('.portable','build.json','LICENSE','DEPENDENCIES.txt','THIRD-PARTY-NOTICES.md')) {
+                if ($entries -cnotcontains $file) { throw "Missing: $file" }
+            }
+            if ($entries -match '(?i)(^|/)(Update|rclone|rustyfiles|directlook)\.exe$') { throw 'Unexpected binary' }
+        } finally { $z.Dispose() }
+        Copy-Item $tmp "$out/$zip" -Force
+        "$((Get-FileHash $tmp).Hash)  $zip" | Set-Content "$out/$zip.sha256" -Encoding ascii
+    } finally { Pop-Location }
+} finally { Pop-Location }

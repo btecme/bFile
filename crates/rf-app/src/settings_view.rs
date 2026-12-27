@@ -647,8 +647,8 @@ pub(crate) fn open_addons(window: &mut Window, cx: &mut App) {
 
 /// Opens a place of Settings. A category with one sub-page opens that sub-page (it has no list of cards).
 pub fn open_place(place: Place, cx: &mut App) {
-    // bFile: stale/deep links cannot open the hidden store.
-    let place = if place.sub == Some(Sub::Addons) && !crate::addons::ENABLED { Place::sub(Sub::GeneralLanguage) } else { place };
+    // bFile: stale links to hidden integration, desktop and store pages.
+    let place = if place.sub.is_some_and(|sub| !nav::on_this_system(sub)) { Place::sub(Sub::GeneralLanguage) } else { place };
     let subs = nav::subs(place.cat);
     let place = match place.sub {
         // (a page this system leaves out, asked for by `--settings=dock` or a notice: its category instead)
@@ -7403,7 +7403,7 @@ fn about(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
             button("copy-ver", p, t!("Kopyala"), move |_, cx| cx.write_to_clipboard(ClipboardItem::new_string(format!("bFile {ver}")))),
         ),
         link_row(p, "bfile-home", L::Globe, "bFile", Some("BFILE_HOME"), |_, _| open_url("BFILE_HOME")),
-        link_row(p, "bfile-upstream-credit", L::Heart, "BFILE_CREDIT", Some("Independent fork; not affiliated with or endorsed by the upstream author. Self-updates are disabled."), |_, _| open_url("BFILE_UPSTREAM")),
+        link_row(p, "bfile-upstream-credit", L::Heart, "BFILE_CREDIT", Some("BFILE_ABOUT"), |_, _| open_url("BFILE_UPSTREAM")),
         section(p, t!("Yardım ve destek")),
         // in rustyfiles itself: it is a file manager, and the folder opened in File Explorer even with rustyfiles as the default
         // one (issue 1163)
