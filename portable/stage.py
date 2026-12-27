@@ -22,6 +22,9 @@ legacy = re.compile(r"rusty[ _-]?files|direct[ -]?look|gelen ?medya", re.I)
 tokens = {"BFILE_HOME": home, "BFILE_UPSTREAM": brand["UPSTREAM"], "BFILE_CREDIT": brand["CREDIT"],
           "BFILE_DATA": brand["DATA"], "BFILE_NAME": name, "BFILE_ABOUT": brand["ABOUT"]}
 
+about_keys = "ABOUT BUILT_LINE BUILT WEB_LABEL WEB PRINCIPLES_LABEL PRINCIPLES PROJECT_LABEL ISSUES_LABEL ISSUES".split()
+tokens.update({"BFILE_" + key: brand[key] for key in about_keys})
+
 
 def replace(text):
     # Do not rewrite the upstream credit itself, or internal object names in Rust.
@@ -50,8 +53,8 @@ def replace(text):
         return new
 
     text = legacy.sub(sub, text.replace("bFile", name))
-    for key, value in tokens.items():
-        text = text.replace(key, value)
+    for key in sorted(tokens, key=len, reverse=True):
+        text = text.replace(key, tokens[key])
     return text
 
 
@@ -178,7 +181,7 @@ def stage():
         "rf-app/src/keymap_editor.rs": ['strip_prefix("rustyfiles::")'],
         "rf-app/src/settings_reset.rs": ['"directlook_enabled"'],
         "rf-app/src/installer.rs": [brand["ID"], "SELF_UPDATES_ENABLED: bool = false"],
-        "rf-app/src/settings_view.rs": [brand["CREDIT"], brand["UPSTREAM"], home],
+        "rf-app/src/settings_view.rs": [brand["CREDIT"], brand["UPSTREAM"], home, *(brand[k] for k in about_keys)],
         "rf-app/src/addons.rs": ["ENABLED: bool = false"],
         "rf-win/src/lib.rs": ["BFILE_SHELL_INTEGRATION: bool = false"],
         "rf-win/src/portable.rs": [brand["DATA"]],

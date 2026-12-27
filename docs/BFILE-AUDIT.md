@@ -32,7 +32,8 @@ Static inventory of application code; not a wire trace or OS allowlist.
   raw.githubusercontent.com, downloads.rclone.org, rclone.org, upstream GitHub
   release assets, rustyfiles.com (including /api/r), upstream Discord, donation,
   SourceForge and Store promotion. Check imported settings and background starts.
-- About, explicit clicks: https://github.com/btecme/bFile,
+- About, explicit clicks: https://www.b-tec.org, https://www.b-tec.org/first-principles,
+  https://github.com/btecme/bFile, https://github.com/btecme/bFile/issues,
   https://github.com/gelenmedya/rustyfiles (credit only), icons8.com.
   Benchmark social buttons open twitter.com, wa.me, www.reddit.com and www.linkedin.com.
 - Quick search/open URL: www.google.com, www.bing.com, duckduckgo.com,
@@ -123,7 +124,7 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-app/src/settings.rs` (+10/−6): Apply portable persistence and disable add-on preferences.
 - `crates/rf-app/src/settings_nav.rs` (+6/−2): Remove unavailable subpages from navigation and search.
 - `crates/rf-app/src/settings_transfer.rs` (+2/−0): Enforce isolation on imported settings.
-- `crates/rf-app/src/settings_view.rs` (+17/−113): Rework About and hide store, integration, language and update controls.
+- `crates/rf-app/src/settings_view.rs` (+26/−112): Rework About and hide store, integration, language and update controls.
 - `crates/rf-app/src/shell/cover.rs` (+3/−0): Prevent desktop takeover.
 - `crates/rf-app/src/shell/keylayer.rs` (+1/−1): Do not intercept Win+E.
 - `crates/rf-app/src/shell/taskbar_hide.rs` (+5/−0): Leave Windows taskbar alone.

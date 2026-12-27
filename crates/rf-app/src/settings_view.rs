@@ -7377,8 +7377,18 @@ fn about(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
             Some(&version),
             button("copy-ver", p, t!("Kopyala"), move |_, cx| cx.write_to_clipboard(ClipboardItem::new_string(format!("bFile {ver}")))),
         ),
-        link_row(p, "bfile-home", L::Globe, "bFile", Some("BFILE_HOME"), |_, _| open_url("BFILE_HOME")),
-        link_row(p, "bfile-upstream-credit", L::Heart, "BFILE_CREDIT", Some("BFILE_ABOUT"), |_, _| open_url("BFILE_UPSTREAM")),
+        div().text_sm().text_color(p.text).child("BFILE_ABOUT").into_any_element(),
+        section(p, "BFILE_BUILT"),
+        div().text_sm().text_color(p.text_secondary).child("BFILE_BUILT_LINE").into_any_element(),
+        div().flex().flex_wrap().gap_2()
+            .child(button("bfile-web", p, "BFILE_WEB_LABEL", |_, _| open_url("BFILE_WEB")))
+            .child(button("bfile-principles", p, "BFILE_PRINCIPLES_LABEL", |_, _| open_url("BFILE_PRINCIPLES")))
+            .into_any_element(),
+        link_row(p, "bfile-upstream-credit", L::Heart, "BFILE_CREDIT", None, |_, _| open_url("BFILE_UPSTREAM")),
+        div().flex().flex_wrap().gap_2()
+            .child(button("bfile-home", p, "BFILE_PROJECT_LABEL", |_, _| open_url("BFILE_HOME")))
+            .child(button("bfile-issues", p, "BFILE_ISSUES_LABEL", |_, _| open_url("BFILE_ISSUES")))
+            .into_any_element(),
         section(p, t!("Yardım ve destek")),
         // in rustyfiles itself: it is a file manager, and the folder opened in File Explorer even with rustyfiles as the default
         // one (issue 1163)
