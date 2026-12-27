@@ -63,20 +63,24 @@ copied into or overwritten by this mode.
 
 ## Interface branding
 
-Under Settings → Appearance → Theme, choose **b-tec cyan** or **Use Windows
-accent**. Existing explicit Windows and custom choices stay intact. A theme
-folder keeps its existing palette. In Windows high contrast, skip the new
-accent and use normal text color for the bolt and NC. The muted preview bolt
-is decorative; the original instruction remains. Only the main no-selection
-state changes.
+Settings → Appearance → Theme offers **b-tec blue** and **Use Windows accent**.
+BDF fill / text / soft colors: dark #4B8BF5 / #8CB6FA / #243657, light
+#1B63E0 / #1755C4 / #E3ECFD. Text on a filled button retains its contrasting
+foreground. Saved Windows (empty string), custom colors and theme folders
+take priority. High contrast bypasses the branded palette.
 
-Calculated sRGB contrast on representative opaque backgrounds: #22D3EE on
-#202020 is 9.02:1 and #0E7490 on #F3F3F3 is 4.83:1. NC is 14.13:1 and 5.84:1
-respectively. These are not measurements of composited Windows surfaces.
-Check both modes, Mica, high contrast toggled live, theme imports, narrow
-windows and scaling. Check keyboard and Narrator access to About after a
-Settings search, the drive meter above and below 90%, and the two icons
-in Explorer, window, taskbar and tray after Windows refreshes its icon cache.
+The title bar keeps the icon, drops the b-tec Built link first, then the name.
+The link uses the identity file's website on click or keyboard activation only.
+Tab reaches it in the normal window. In Commander, Tab switches panes and
+Shift+Tab reaches the link. Escape returns to the files. No mark is added to
+the preview pane or status bar. The rail's search and collapse controls share
+the caption row, leaving vertical tab positions below it unchanged.
+
+Check on Windows: title drag and double-click, Snap Layouts, tab reorder and
+tear-off with a session label, narrow and compact windows, both vertical
+rail widths, Commander, Narrator, focus on resize, live contrast changes,
+and the link opening exactly once. Also check 100/150/200% scaling, Mica,
+drive capacity colors and the two icons after Windows refreshes its cache.
 
 ## Feature comparison
 
@@ -178,7 +182,7 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-app/src/background.rs` (+3/−0): Skip Windows integration recovery at startup.
 - `crates/rf-app/src/bench.rs` (+2/−1): Isolate benchmark working data.
 - `crates/rf-app/src/bench_view.rs` (+4/−36): Remove benchmark upload, distinguish project link.
-- `crates/rf-app/src/branding.rs` (+145/−0): Resolve the optional b-tec palette and draw the shared bolt and About shortcut.
+- `crates/rf-app/src/branding.rs` (+267/−0): Resolve BDF colors and render the responsive title and website link.
 - `crates/rf-app/src/command_palette.rs` (+1/−1): Remove store command.
 - `crates/rf-app/src/dock/cal_view.rs` (+25/−2): Apply Windows short time and AM/PM labels to timed agenda entries; regression test.
 - `crates/rf-app/src/dock/parts.rs` (+12/−2): Keep standalone Dock without shell parts.
@@ -195,25 +199,24 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-app/src/look/viewers/font.rs` (+2/−2): Use English sample text in the font viewer.
 - `crates/rf-app/src/ops.rs` (+8/−2): Use portable operation scratch. Share existing rename implementation with Commander.
 - `crates/rf-app/src/picker.rs` (+3/−2): Isolate picker scratch.
-- `crates/rf-app/src/preview.rs` (+1/−1): Use the muted bolt only when no item is selected.
 - `crates/rf-app/src/preview_trace.rs` (+2/−1): Keep optional diagnostics portable.
 - `crates/rf-app/src/properties_view.rs` (+1/−1): Keep drive capacity colors independent of branding.
 - `crates/rf-app/src/settings.rs` (+13/−9): Apply portable persistence and disable add-on preferences.
 - `crates/rf-app/src/settings_nav.rs` (+6/−2): Remove unavailable subpages from navigation and search.
 - `crates/rf-app/src/settings_transfer.rs` (+2/−0): Enforce isolation on imported settings.
-- `crates/rf-app/src/settings_view.rs` (+47/−119): Rework About and hide store, integration, language and update controls.
+- `crates/rf-app/src/settings_view.rs` (+40/−116): Rework About and hide store, integration, language and update controls.
 - `crates/rf-app/src/shell/cover.rs` (+3/−0): Prevent desktop takeover.
 - `crates/rf-app/src/shell/keylayer.rs` (+1/−1): Do not intercept Win+E.
 - `crates/rf-app/src/shell/taskbar_hide.rs` (+5/−0): Leave Windows taskbar alone.
 - `crates/rf-app/src/status_center.rs` (+37/−4): Keep progress, cancellation and undo on recycle-only requests.
 - `crates/rf-app/src/suggest.rs` (+12/−0): Remove unsafe Quick setup suggestions and upstream invitations.
 - `crates/rf-app/src/tc_confirm.rs` (+6/−2): Surface stale Commander confirmations rather than silently ignoring them.
-- `crates/rf-app/src/theme.rs` (+17/−6): Apply cyan defaults, watch Windows contrast and preserve the original meter accent.
+- `crates/rf-app/src/theme.rs` (+20/−9): Apply BDF blue defaults, watch Windows contrast and preserve the original meter accent.
 - `crates/rf-app/src/themes_market.rs` (+2/−0): Suppress online theme catalog.
 - `crates/rf-app/src/undo.rs` (+33/−14): Preserve strict recycling across partial restore and redo.
 - `crates/rf-app/src/whats_new.rs` (+18/−4): Suppress automatic release pitches and excluded add-on cards.
-- `crates/rf-app/src/workspace.rs` (+32/−6): Handle restored disabled pages safely. Wire the status toggle, focus and saved-mode restoration.
-- `crates/rf-app/src/workspace/commander.rs` (+459/−0): Temporary pane models and guarded operation dispatch.
+- `crates/rf-app/src/workspace.rs` (+176/−70): Handle restored disabled pages safely. Wire the status toggle, focus and saved-mode restoration.
+- `crates/rf-app/src/workspace/commander.rs` (+472/−0): Temporary pane models and guarded operation dispatch.
 - `crates/rf-app/src/workspace/commander/model.rs` (+307/−0): Pure key mapping, row stamps, selection and regression tests.
 - `crates/rf-app/src/workspace/commander/view.rs` (+566/−0): Virtual rows, accessible controls, high contrast and fixed-width panels.
 - `crates/rf-archive/src/edit.rs` (+2/−1): Stage directory creation beside edited archive.
@@ -227,7 +230,6 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-settings/src/lib.rs` (+99/−24): Isolate settings and scratch; default to English and normalize shell flags on load; test defaults and import. Remember Commander mode, default off.
 - `crates/rf-settings/src/merge.rs` (+4/−1): Test ordinary concurrent changes and policy filtering after load.
 - `crates/rf-shellguard/src/win/ui.rs` (+1/−4): Keep the guard dialog in English.
-- `crates/rf-ui/src/assets.rs` (+4/−0): Load the shared b-tec bolt outside the Lucide catalog.
 - `crates/rf-win/src/bfile_fastcopy_tests.rs` (+139/−0): New tests of real copy and rename engine, locks, cancel, disk full and long paths.
 - `crates/rf-win/src/bfile_fileops_tests.rs` (+128/−0): New oversize, refusal, cancellation and attended deletion tests.
 - `crates/rf-win/src/default_fm.rs` (+15/−0): Refuse folder and archive registration changes.

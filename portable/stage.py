@@ -181,6 +181,8 @@ def stage():
         "rf-app/src/keymap_editor.rs": ['strip_prefix("rustyfiles::")'],
         "rf-app/src/settings_reset.rs": ['"directlook_enabled"'],
         "rf-app/src/installer.rs": [brand["ID"], "SELF_UPDATES_ENABLED: bool = false"],
+        "rf-app/src/branding.rs": [f'const {key}: &str = "{brand[field]}";'
+                                    for key, field in (("NAME", "NAME"), ("BUILT", "BUILT"), ("SITE", "WEB"))],
         "rf-app/src/settings_view.rs": [brand["CREDIT"], brand["UPSTREAM"], home, *(brand[k] for k in about_keys)],
         "rf-app/src/addons.rs": ["ENABLED: bool = false"],
         "rf-win/src/lib.rs": ["BFILE_SHELL_INTEGRATION: bool = false"],

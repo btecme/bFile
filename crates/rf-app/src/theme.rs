@@ -189,7 +189,7 @@ impl Palette {
             accent_text: hex(0xFFFFFF),
             hover: hexa(0x000000, 0.04),
             pressed: hexa(0x000000, 0.07),
-            selection: hexa(0x000000, 0.06),
+            selection: crate::branding::selection(false, hexa(0x000000, 0.06)),
             selection_border: hexa(accent, 0.55),
             tab_active: hexa(0xFFFFFF, 0.70),
             danger: hex(0xC42B1C),
@@ -222,7 +222,7 @@ impl Palette {
             text_tertiary: hexa(0xFFFFFF, 0.50),
             hover: hexa(0xFFFFFF, 0.08),
             pressed: hexa(0xFFFFFF, 0.12),
-            selection: hexa(0xFFFFFF, 0.11),
+            selection: crate::branding::selection(true, hexa(0xFFFFFF, 0.11)),
             tab_active: hexa(0xFFFFFF, 0.08),
             ..Self::dark()
         }
@@ -261,7 +261,7 @@ impl Palette {
             accent_text: hexa(0x000000, 0.90),
             hover: hexa(0xFFFFFF, 0.06),
             pressed: hexa(0xFFFFFF, 0.10),
-            selection: hexa(0xFFFFFF, 0.085),
+            selection: crate::branding::selection(true, hexa(0xFFFFFF, 0.085)),
             selection_border: hexa(accent, 0.55),
             tab_active: hexa(0xFFFFFF, 0.06),
             danger: hex(0xFF99A4),

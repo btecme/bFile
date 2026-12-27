@@ -631,9 +631,9 @@ pub fn open_page(page: Page, cx: &mut App) {
     open_place(nav::from_old(page), cx);
 }
 
-// bFile: direct links should not land behind a previous Settings search.
-pub(crate) fn open_direct(page: Page, window: &mut Window, cx: &mut App) {
-    open_page(page, cx);
+#[cfg(windows)]
+pub(crate) fn open_addons(window: &mut Window, cx: &mut App) {
+    open_page(Page::Addons, cx);
     if let Some(search) = ui(cx).search.clone() {
         search.update(cx, |s, cx| s.set_value("", window, cx));
     }
@@ -642,11 +642,6 @@ pub(crate) fn open_direct(page: Page, window: &mut Window, cx: &mut App) {
             scroll.set_offset(Point::default());
         }
     });
-}
-
-#[cfg(windows)]
-pub(crate) fn open_addons(window: &mut Window, cx: &mut App) {
-    open_direct(Page::Addons, window, cx);
 }
 
 /// Opens a place of Settings. A category with one sub-page opens that sub-page (it has no list of cards).
@@ -3075,6 +3070,7 @@ fn accent_card(p: &Palette, s: &Settings) -> AnyElement {
             .rounded(theme::RADIUS_SM)
             .border_1()
             .border_color(if on { p.accent } else { p.border })
+            .when(on, |d| d.text_color(crate::branding::text(p)))
             .bg(p.hover)
             .text_sm()
             .cursor_pointer()
@@ -3083,7 +3079,7 @@ fn accent_card(p: &Palette, s: &Settings) -> AnyElement {
     };
     let branded = s.accent_color == settings::BTEC_ACCENT;
     let mut row = h_flex().flex_wrap().gap_2().items_center().justify_end()
-        .child(chip("accent-btec", "b-tec cyan", branded, p)
+        .child(chip("accent-btec", "b-tec blue", branded, p)
             .on_click(|_, _, cx| settings::update(cx, |s| s.accent_color = settings::BTEC_ACCENT.into())))
         .child(chip("accent-windows", "Use Windows accent", !branded && current.is_none(), p)
             .on_click(|_, _, cx| settings::update(cx, |s| s.accent_color.clear())));

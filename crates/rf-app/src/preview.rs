@@ -1581,7 +1581,7 @@ impl Preview {
             return col
                 .items_center()
                 .justify_center()
-                .child(crate::branding::empty_preview(&p)) // bFile: only the no-selection state.
+                .child(Icon::new(if self.wide.is_some() { L::PanelBottom } else { L::PanelRight }).size(px(32.)).text_color(p.text_tertiary))
                 .child(div().text_sm().text_color(p.text_secondary).child(t!("Önizleme için bir öğe seçin")))
                 .into_any_element();
         };

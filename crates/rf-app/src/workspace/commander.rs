@@ -145,6 +145,19 @@ impl Workspace {
             cx.stop_propagation();
             if let Some(ws) = owner.upgrade() {
                 ws.update(cx, |ws, cx| {
+                    // bFile: Tab stays pane switching; Shift+Tab reaches the caption.
+                    if ws.built_visible
+                        && k.key == "tab"
+                        && m.shift
+                        && !m.control
+                        && !m.alt
+                        && !m.platform
+                    {
+                        // All GPUI interceptors observe the same key before dispatch ends.
+                        let target = ws.built_focus.clone();
+                        w.defer(cx, move |w, cx| w.focus(&target, cx));
+                        return;
+                    }
                     let symbol = k
                         .key_char
                         .as_deref()

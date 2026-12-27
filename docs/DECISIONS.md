@@ -37,14 +37,14 @@ of offering permanent deletion. Evidence: Commander model and strict recycle tes
 Windows input latency and off-mode cost not measured yet. Principle:
 [Prefer Simplicity, Not Simplism](https://www.b-tec.org/first-principles#prefer-simplicity-not-simplism).
 
-### 8. Make the b-tec accent a default, not a forced theme
+### 8. Share the BDF title bar and blue palette without forcing a theme
 
-Use b-tec cyan in new profiles, a darker teal on light surfaces, and one shared
-site bolt for the empty preview and About shortcut. Keep the saved Windows
-choice (including the original empty string), custom colors and theme folders.
-High contrast takes precedence over branding. Drive meters retain their original
-palette and warning threshold; Commander retains its own colors and type size.
-Cost: two icon variants and a Windows contrast notification on the existing
-accent watcher. Evidence: settings round trips, palette tests and the
-[contrast checks](BFILE-AUDIT.md#interface-branding). Principle:
+Put the icon and name before the tabs and the b-tec Built link before the
+window controls. Keep the bolt in the icon, out of the preview and status bar.
+The link opens the b-tec site only on activation. Giving tabs and window
+dragging priority costs the link, then the name, in narrow windows.
+Use BDF's blue, text and soft selection colors by default. Respect saved
+Windows, custom and theme choices and defer to high contrast. Keep the
+drive meter and Commander colors separate. Evidence: settings round trips,
+palette tests and [caption checks](BFILE-AUDIT.md#interface-branding). Principle:
 [Design for Independence](https://www.b-tec.org/first-principles#design-for-independence).

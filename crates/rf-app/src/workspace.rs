@@ -261,7 +261,7 @@ fn reorder_snapped_tab(snap: &mut SnappedTab, cursor: (i32, i32), cx: &mut App) 
             let scroll = ws.tab_scroll.offset();
             let slot = match ws.tab_column_w(cx) {
                 Some(_) => vtab_snap_slot(rel_y, f32::from(theme::titlebar_h()), ws.tabs.len(), Some(snap.tab_ix), pinned, f32::from(scroll.y)),
-                None => tab_snap_slot_from_widths(rel_x, &ws.tab_widths, Some(snap.tab_ix), pinned, f32::from(scroll.x)),
+                None => tab_snap_slot_from_widths(rel_x - ws.caption_offset, &ws.tab_widths, Some(snap.tab_ix), pinned, f32::from(scroll.x)),
             };
             if slot != snap.tab_ix && snap.tab_ix < ws.tabs.len() && slot < ws.tabs.len() {
                 ws.move_tab(snap.tab_ix, slot, w, cx);
@@ -565,7 +565,7 @@ fn show_tab_drag_popup(
                                         let scroll = ws.tab_scroll.offset();
                                         let want_slot = match column_w {
                                             Some(_) => vtab_snap_slot(rel_y, f32::from(theme::titlebar_h()), before, None, pinned_cnt, f32::from(scroll.y)),
-                                            None => tab_snap_slot_from_widths(rel_x, &ws.tab_widths, None, pinned_cnt, f32::from(scroll.x)),
+                                            None => tab_snap_slot_from_widths(rel_x - ws.caption_offset, &ws.tab_widths, None, pinned_cnt, f32::from(scroll.x)),
                                         };
                                         ws.open_tab(loc_clone, w, cx);
                                         // Snap in at full size: the new-tab grow-from-28px animation looks choppy while dragging across slots.
@@ -979,6 +979,10 @@ pub struct Workspace {
     tab_widths: Vec<f32>,
     /// True while a tab dragged from another RustyFiles window is hovering over this window's body.
     ext_tab_drag_over: bool,
+    // bFile: per-window hit testing and keyboard access to the caption link.
+    caption_offset: f32,
+    built_focus: FocusHandle,
+    built_visible: bool,
     tab_strip_w: f32,
     /// Tab being opened with an animation: (its view, a serial so each opening animates anew).
     tab_anim: Option<(Entity<FolderView>, u64)>,
@@ -2611,7 +2615,29 @@ impl Workspace {
             }
             if let Some(ws) = ws.upgrade() {
                 ws.update(cx, |this, cx| {
-                    if this.tabbar_focus.is_focused(window) {
+                    // bFile: don't let a caption keystroke reach the underlying file list.
+                    if this.built_focus.is_focused(window) {
+                        let k = &ev.keystroke;
+                        if k.modifiers.alt && k.key == "f4" { return; }
+                        cx.stop_propagation();
+                        let leave = |this: &Self, window: &mut Window, cx: &mut Context<Self>| {
+                            if let Some(mode) = &this.commander {
+                                let focus = mode.focus.clone();
+                                window.defer(cx, move |w, cx| w.focus(&focus, cx));
+                            } else {
+                                this.focus_active(window, cx);
+                            }
+                        };
+                        match k.key.as_str() {
+                            "tab" if this.commander.is_none() => this.cycle_focus(!k.modifiers.shift, window, cx),
+                            "enter" | "space" if !k.modifiers.control && !k.modifiers.alt && !k.modifiers.platform && !k.modifiers.shift => {
+                                leave(this, window, cx);
+                                crate::branding::activate();
+                            }
+                            "escape" | "tab" => leave(this, window, cx),
+                            _ => {}
+                        }
+                    } else if this.tabbar_focus.is_focused(window) {
                         this.tabbar_key(&ev.keystroke, window, cx);
                     } else if this.sidebar_focus.is_focused(window) {
                         this.sidebar_key(&ev.keystroke, window, cx);
@@ -2934,6 +2960,9 @@ impl Workspace {
             tabs_vertical: false,
             tab_widths: Vec::new(),
             ext_tab_drag_over: false,
+            caption_offset: 0.,
+            built_focus: cx.focus_handle().tab_index(0).tab_stop(true),
+            built_visible: false,
             tab_strip_w: 0.,
             tab_anim: None,
             tab_anim_serial: 0,
@@ -3336,7 +3365,17 @@ impl Workspace {
         } else {
             Pane::List
         };
-        match next_pane(here, forward, tree.is_some(), picker.is_some()) {
+        // bFile: GPUI tab stops alone are not enough in this manual focus cycle.
+        let link = self.built_focus.is_focused(window);
+        if self.built_visible && self.picker.is_none() && !link
+            && ((here == Pane::List && forward) || (here == Pane::Address && !forward)) {
+            if self.editing_address { self.finish_address_edit(); }
+            window.focus(&self.built_focus, cx);
+            cx.notify();
+            return;
+        }
+        let to = if link && !forward { Pane::List } else { next_pane(here, forward, tree.is_some(), picker.is_some()) };
+        match to {
             Pane::Address => self.begin_address_edit(window, cx),
             // (the dialog's name box: a click in the list and Tab there brings the keyboard to the name, as Windows' dialog does)
             Pane::Name => {
@@ -3397,7 +3436,21 @@ impl Workspace {
         if self.editing_address {
             self.finish_address_edit();
         }
-        match next_ring(here, forward, !self.tabs_vertical, tree.is_some(), places, dual) {
+        // bFile: one extra stop at the wrap between the last pane and first control.
+        let last = if dual { Ring::Right } else { Ring::Left };
+        let next = |r, f| next_ring(r, f, !self.tabs_vertical, tree.is_some(), places, dual);
+        let to = if self.built_focus.is_focused(window) {
+            if forward { next(last, true) } else { last }
+        } else {
+            let to = next(here, forward);
+            if self.built_visible && ((forward && here == last) || (!forward && to == last)) {
+                window.focus(&self.built_focus, cx);
+                cx.notify();
+                return;
+            }
+            to
+        };
+        match to {
             Ring::Tabs => {
                 self.tabbar_cursor = self.active;
                 window.focus(&self.tabbar_focus, cx);
@@ -5173,7 +5226,7 @@ impl Workspace {
                 items.push(Item::action(label, MenuIcon::Lucide(icon), move |_, cx| preview_dock::set_preview_position(cx, pos)).checked(preview_pos == pos));
             }
         }
-        let pos = point(px(6.), theme::titlebar_h());
+        let pos = point(px(6. + self.caption_offset), theme::titlebar_h());
         crate::fluent_menu::show_context(
             Menu {
                 quick: Vec::new(),
@@ -6083,15 +6136,61 @@ impl Workspace {
         (tabs.into_any_element(), new_tab)
     }
 
+    // bFile: keep the rail controls in the shared caption, above the rail.
+    fn vertical_caption(&self, p: &Palette, cx: &Context<Self>) -> AnyElement {
+        let popups_open = self.popups_open(cx);
+        let s = cx.global::<crate::settings::Settings>();
+        let setting_collapsed = s.vertical_tabs_collapsed;
+        let (_, collapsed, room_for_full) = vertical_tabs_layout(s.vertical_tabs_width, setting_collapsed, self.viewport_w);
+        let icon_button = |id: &'static str, icon: L, label: &'static str| {
+            div()
+                .id(id)
+                .role(Role::Button)
+                .aria_label(label)
+                .occlude()
+                .flex_shrink_0()
+                .size(px(22.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(theme::RADIUS_SM)
+                .text_color(p.text_secondary)
+                .hover(|s| s.bg(p.hover))
+                .when(!popups_open, |d| d.tooltip(move |_, cx| rf_ui::tooltip::label(label, cx)))
+                .child(Icon::new(icon).size(icon::SM))
+                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        };
+        let search = icon_button("vtab-search", L::Search, t!("Sekmelerde ara"))
+            .on_click(cx.listener(|this, _, window, cx| this.toggle_palette(crate::command_palette::PaletteMode::Tabs, window, cx)));
+        let collapse = room_for_full.then(|| {
+            icon_button(
+                "vtab-collapse",
+                if collapsed { L::PanelLeftOpen } else { L::PanelLeftClose },
+                if collapsed { t!("Sekme sütununu aç") } else { t!("Sekme sütununu daralt") },
+            )
+            .on_click(cx.listener(move |_, _, _, cx| {
+                crate::settings::update(cx, |s| s.vertical_tabs_collapsed = !setting_collapsed);
+            }))
+        });
+        h_flex()
+            .flex_shrink_0()
+            .h(theme::titlebar_h())
+            .px_1()
+            .gap_1()
+            .items_center()
+            .child(search)
+            .children(collapse)
+            .into_any_element()
+    }
+
     fn render_titlebar(&mut self, p: &Palette, window: &Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let popups_open = self.popups_open(cx);
         let vertical_tabs = cx.global::<crate::settings::Settings>().vertical_tabs && self.compact.is_none();
-        let vtab_w = if vertical_tabs {
-            let s = cx.global::<crate::settings::Settings>();
-            vertical_tabs_layout(s.vertical_tabs_width, s.vertical_tabs_collapsed, self.viewport_w).0
-        } else {
-            0.
-        };
+        // bFile: budget before laying out sessions, equal-width tabs and scroll.
+        let caption = crate::branding::Caption::new(titlebar_content_width(self.viewport_w, 0.), window);
+        let room = self.viewport_w - caption.lead - caption.link;
+        self.built_visible = caption.link > 0.;
+        self.caption_offset = caption.lead;
         let session_label_name = self
             .session_name
             .clone()
@@ -6099,7 +6198,8 @@ impl Workspace {
         let control_margin = f32::from(rems(0.25).to_pixels(window.rem_size()));
         let label_padding = rems(0.5).to_pixels(window.rem_size());
         let label_gap = rems(0.375).to_pixels(window.rem_size());
-        let session_label_max_w = titlebar_session_label_max_width(self.viewport_w, vtab_w, vertical_tabs, control_margin);
+        let extra_controls = if vertical_tabs { 44. + 3. * control_margin } else { 0. };
+        let session_label_max_w = titlebar_session_label_max_width(room, extra_controls, vertical_tabs, control_margin);
         let session_label_width = session_label_name.as_ref().map(|name| {
             let font_size = rems(0.75).to_pixels(window.rem_size());
             let run = window.text_style().to_run(name.len());
@@ -6135,7 +6235,8 @@ impl Workspace {
         let (tabs, new_tab): (Option<AnyElement>, Option<AnyElement>) = if vertical_tabs {
             (None, None)
         } else {
-            let tab_strip_w = titlebar_tabs_width(self.viewport_w, session_label_width, control_margin);
+            self.caption_offset += session_label_width.filter(|w| *w > 0.).map_or(0., |w| w + control_margin);
+            let tab_strip_w = titlebar_tabs_width(room, session_label_width, control_margin);
             let (tabs, plus) = self.render_top_tab_strip(p, tab_strip_w, control_margin, window, cx);
             (Some(tabs), Some(plus))
         };
@@ -6144,16 +6245,16 @@ impl Workspace {
             theme::titlebar_h(),
             h_flex()
                     .h_full()
-                    .w(px(titlebar_content_width(self.viewport_w, vtab_w)))
+                    .w_full()
                     .min_w_0()
                     .overflow_hidden()
                     .items_end()
+                    .child(caption.identity(p))
                     .child(
-                        // sidebar toggle in the corner (Files has the pane button here, no app name)
-                        // centered over the Back button below (title bar pads 12 px, the nav row 8 px)
                         h_flex().flex_shrink_0().w(px(TITLEBAR_LEAD)).h_full().items_end().child(
                             div()
                                 .id("tab-actions")
+                                .occlude()
                                 .role(Role::Button)
                                 .aria_label(t!("Sekme eylemleri"))
                                 .ml(px(-2.))
@@ -6171,9 +6272,12 @@ impl Workspace {
                                 .on_click(cx.listener(|this, _, window, cx| this.tab_actions_menu(window, cx))),
                         ),
                     )
+                    .children(vertical_tabs.then(|| self.vertical_caption(p, cx)))
                     .children(session_label)
                     .children(tabs)
                     .children(new_tab)
+                    .child(div().flex_1().min_w(px(24.)))
+                    .children(caption.built(p, &self.built_focus))
                     // a tab let go of on the bar's empty part, after the last tab, goes to the end (Discord, 2026-12-23: it did
                     // nothing). A tab under the pointer takes the drop first; this is no window-moving hitbox (no occlude). Not with
                     // the tabs in a column: those are not on this bar.
@@ -6205,7 +6309,7 @@ impl Workspace {
             let s = cx.global::<crate::settings::Settings>();
             (s.vertical_tabs_width, s.vertical_tabs_collapsed)
         };
-        let (width, collapsed, room_for_full) = vertical_tabs_layout(setting_w, setting_collapsed, self.viewport_w);
+        let (width, collapsed, _) = vertical_tabs_layout(setting_w, setting_collapsed, self.viewport_w);
         self.tab_lens = false;
         if self.tab_scrolled_to != Some(self.active) {
             // only when the active tab changes, so manual scrolling is not fought every frame
@@ -6230,45 +6334,6 @@ impl Workspace {
             }
             list = list.child(self.vertical_tab(i, width - 8., collapsed, hints.get(i).cloned().flatten(), popups_open, p, window, cx));
         }
-        let icon_button = |id: &'static str, icon: L, label: &'static str| {
-            div()
-                .id(id)
-                .role(Role::Button)
-                .aria_label(label)
-                .flex_shrink_0()
-                .size(px(22.))
-                .flex()
-                .items_center()
-                .justify_center()
-                .rounded(theme::RADIUS_SM)
-                .text_color(p.text_secondary)
-                .hover(|s| s.bg(p.hover))
-                .when(!popups_open, |d| d.tooltip(move |_, cx| rf_ui::tooltip::label(label, cx)))
-                .child(Icon::new(icon).size(icon::SM))
-                .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        };
-        let search = icon_button("vtab-search", L::Search, t!("Sekmelerde ara"))
-            .on_click(cx.listener(|this, _, window, cx| this.toggle_palette(crate::command_palette::PaletteMode::Tabs, window, cx)));
-        let collapse = room_for_full.then(|| {
-            icon_button(
-                "vtab-collapse",
-                if collapsed { L::PanelLeftOpen } else { L::PanelLeftClose },
-                if collapsed { t!("Sekme sütununu aç") } else { t!("Sekme sütununu daralt") },
-            )
-            .on_click(cx.listener(move |_, _, _, cx| {
-                crate::settings::update(cx, |s| s.vertical_tabs_collapsed = !setting_collapsed);
-            }))
-        });
-        let header = h_flex()
-            .flex_shrink_0()
-            .h(theme::titlebar_h())
-            .px_1()
-            .gap_1()
-            .items_center()
-            .when(!room_for_full, |d| d.justify_center())
-            .child(search)
-            .when(room_for_full, |d| d.child(div().flex_1()))
-            .children(collapse);
         let new_tab = h_flex()
             .id("vtab-new")
             .role(Role::Button)
@@ -6309,7 +6374,6 @@ impl Workspace {
             .bg(p.titlebar_bg)
             .border_r_1()
             .border_color(p.divider)
-            .child(header)
             .child(new_tab)
             .child(list)
             .when(self.viewport_w >= VTAB_MIN_W + rf_core::previewpane::LIST_MIN_W, |d| {
@@ -10194,12 +10258,7 @@ impl Workspace {
                     }))
                     .children(ms.filter(|_| in_folder && perf).map(|ms| format!("{ms} ms")))
                     .children(perf.then(|| render_backend_badge(p)))
-                    // bFile: scoped to the normal status bar, not the Commander key strip.
-                    .when(self.picker.is_none(), |bar| bar.child(crate::branding::status(p, self.commander_button(cx),
-                        cx.listener(|this, _, window, cx| {
-                            crate::settings_view::open_direct(crate::settings_view::Page::About, window, cx);
-                            this.navigate(Location::Settings, window, cx);
-                        })))),
+                    .when(self.picker.is_none(), |bar| bar.child(self.commander_button(cx))),
             )
     }
 }
@@ -11864,7 +11923,11 @@ impl Render for Workspace {
             if cx.global::<crate::settings::Settings>().accent_active_tab {
                 hp.tab_active = theme::wash(p.tab_active, p.accent, theme::accent_wash_amount(&p) * 2.);
             }
-            self.render_titlebar(&hp, window, cx)
+            let bar = self.render_titlebar(&hp, window, cx);
+            if !self.built_visible && self.built_focus.is_focused(window) {
+                self.focus_active(window, cx);
+            }
+            bar
         };
         self.tab_lens = false;
         let strip_frame = crate::glass::StripFrame {
@@ -12717,8 +12780,7 @@ impl Render for Workspace {
             .relative()
             .children(backdrop_layers)
             .child({
-                // The column of tabs (issue 1790) stands beside the toolbar and the file list, from the top of the window: a
-                // browser's vertical tabs. With the strip at the top it is the window it always was.
+                // The vertical column starts immediately below the shared title bar.
                 let content_area = h_flex()
                     .flex_1()
                     .min_h_0()
@@ -12910,7 +12972,6 @@ impl Render for Workspace {
                     .flex_1()
                     .min_w_0()
                     .min_h_0()
-                    .child(titlebar)
                     .when(self.commander.is_none(), |d| d
                     .child(toolbar)
                     .children(bookmarks_bar)
@@ -12918,7 +12979,8 @@ impl Render for Workspace {
                     .child(content_area))
                     .when(self.commander.is_some(), |d| d.child(self.commander_view(&p, handle, cx)))
                     .when(!windows_theme && !compact, |d| d.child(div().h(px(8.))));
-                match vertical_rail {
+                // bFile: a full-width native caption, even with the vertical rail.
+                let below = match vertical_rail {
                     Some(rail) => h_flex()
                         .flex_1()
                         .min_h_0()
@@ -12933,7 +12995,8 @@ impl Render for Workspace {
                         .child(right)
                         .into_any_element(),
                     None => right.into_any_element(),
-                }
+                };
+                v_flex().flex_1().min_h_0().min_w_0().items_stretch().child(titlebar).child(below)
             })
             // Last children = painted on top.
             .children(crate::status_center::render_flyout(
@@ -13693,6 +13756,23 @@ mod responsive_chrome_tests {
         assert!(!should_scroll_active_tab(Some(2), 2, 72., 112.));
         assert!(!should_scroll_active_tab(Some(2), 2, 72., 72.));
         assert!(should_scroll_active_tab(Some(1), 2, 72., 72.));
+    }
+
+    #[test]
+    fn bfile_caption_keeps_tabs_and_vertical_controls_clear() {
+        for width in [320., 360., 480., 640., 800., 1280.] {
+            for margin in [3., 4., 6., 8.] {
+                let mark = crate::branding::Caption::fit(titlebar_content_width(width, 0.), 8. * margin, 18. * margin);
+                let room = width - mark.lead - mark.link;
+                let label = session_label_max_width(room, margin);
+                let strip = titlebar_tabs_width(room, (label > 0.).then_some(label), margin);
+                assert!(strip >= TAB_MIN_W);
+                let controls = 44. + 3. * margin;
+                let vertical = titlebar_session_label_max_width(room, controls, true, margin);
+                assert!(controls + vertical + TITLEBAR_LEAD + margin <= titlebar_content_width(room, 0.));
+                if width < 640. { assert_eq!(mark.link, 0.); }
+            }
+        }
     }
 
     #[test]
