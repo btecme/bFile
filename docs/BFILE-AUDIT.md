@@ -86,7 +86,7 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-app/src/hyperdownload.rs` (+10/−0): Block helper discovery, launch and connections.
 - `crates/rf-app/src/hyperdrive.rs` (+8/−0): Disable cloud initialization and access.
 - `crates/rf-app/src/hyperdrive/transfer/temp.rs` (+2/−1): Isolate dormant transfer scratch.
-- `crates/rf-app/src/installer.rs` (+47/−48): Stop Velopack, update feeds, first-run takeover and promotions.
+- `crates/rf-app/src/installer.rs` (+48/−48): Stop Velopack, update feeds, first-run takeover and promotions.
 - `crates/rf-app/src/lib.rs` (+12/−3): Guard startup registration and dialog activation.
 - `crates/rf-app/src/ops.rs` (+2/−1): Use portable operation scratch.
 - `crates/rf-app/src/picker.rs` (+3/−2): Isolate picker scratch.
@@ -110,9 +110,9 @@ All paths below are relative to the repository root. See the generated
 - `crates/rf-win/src/bfile_fastcopy_tests.rs` (+139/−0): New tests of real copy and rename engine, locks, cancel, disk full and long paths.
 - `crates/rf-win/src/bfile_fileops_tests.rs` (+128/−0): New oversize, refusal, cancellation and attended deletion tests.
 - `crates/rf-win/src/default_fm.rs` (+15/−0): Refuse folder and archive registration changes.
-- `crates/rf-win/src/dialog_reg.rs` (+3/−0): Prevent dialog handler changes.
+- `crates/rf-win/src/dialog_reg.rs` (+4/−0): Prevent dialog handler changes.
 - `crates/rf-win/src/fastcopy.rs` (+10/−0): Include test module and test-only disk-full hook.
-- `crates/rf-win/src/fileops.rs` (+8/−0): Include test module and test-only capacity override.
+- `crates/rf-win/src/fileops.rs` (+14/−2): Include test module and test-only capacity override.
 - `crates/rf-win/src/handover.rs` (+2/−1): Keep process handover files portable.
 - `crates/rf-win/src/lib.rs` (+3/−0): Define Windows takeover gate.
 - `crates/rf-win/src/portable.rs` (+30/−155): Resolve adjacent storage, never import installed data or fall back to AppData.

@@ -24,7 +24,8 @@ fn ours(path: &str) -> bool {
 /// Points both classes at `dll`.
 pub fn enable(dll: &str, classes_root: &str) -> anyhow::Result<()> {
     // bFile: portable builds never take over Windows integration.
-    anyhow::ensure!(crate::BFILE_SHELL_INTEGRATION, "Windows dialog replacement is disabled in bFile");
+    const REGISTER_DIALOGS: bool = false; // Also compiled standalone by rf-launcher.
+    anyhow::ensure!(REGISTER_DIALOGS, "Windows dialog replacement is disabled in bFile");
 
     anyhow::ensure!(std::path::Path::new(dll).exists(), "{dll} not found");
     for c in CLSIDS {

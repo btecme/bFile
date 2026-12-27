@@ -1076,6 +1076,7 @@ mod tests {
     // bFile: upstream prompts stay absent even with a long-lived imported configuration.
     #[test]
     fn upstream_promotions_and_self_updates_stay_disabled() {
+        use super::{manager, check, check_quietly, download_available, restart_to_update, state, busy};
         let mut s = crate::settings::Settings::default();
         s.first_start_ms = chrono::Utc::now().timestamp_millis() - 365 * DAY_MS;
         s.starts = 1000;

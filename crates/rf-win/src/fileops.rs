@@ -458,7 +458,7 @@ fn recycle_asking(paths: &[PathBuf], tracker: &Arc<Tracker>, run: impl Fn(&[Path
             let r = run(items, false);
             if std::mem::take(&mut *tracker.unrecyclable.lock().unwrap()).is_empty() { r.map(Pass::Done) } else { Ok(Pass::Refused) }
         },
-        &|p: &Path| !crate::organize::on_fixed_drive(p) || crate::organize::bin_settings(p).disabled,
+        &|p: &Path| !crate::organize::on_fixed_drive(p) || recycle_settings(p).disabled,
         &|p: &Path| p.symlink_metadata().is_ok(),
         &mut spared,
     );
@@ -475,11 +475,15 @@ fn too_large_for_bin(p: &Path) -> bool {
     if !crate::organize::on_fixed_drive(p) {
         return false;
     }
-    let settings = crate::organize::bin_settings(p);
-    // bFile: deterministic per-thread bin limits in safety tests; never writes user settings.
-    #[cfg(test)]
-    let settings = bfile_safety::BIN_SETTINGS.with(|s| s.get()).unwrap_or(settings);
+    let settings = recycle_settings(p);
     !settings.disabled && !crate::organize::bin_accepts(settings, crate::fastrecycle::size_of_parallel(p).0)
+}
+
+// bFile: deterministic test limits for both preflight and refused items, no registry changes.
+fn recycle_settings(p: &Path) -> crate::organize::BinSettings {
+    #[cfg(test)]
+    if let Some(settings) = bfile_safety::BIN_SETTINGS.with(|s| s.get()) { return settings; }
+    crate::organize::bin_settings(p)
 }
 
 /// Delete to the recycle bin (`permanent = false`) or permanently (Windows asks for confirmation).
