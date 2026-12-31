@@ -78,10 +78,10 @@ def prepare(up):
                 if key in section:
                     resolve(section[key])
         data["lints"] = workspace["lints"]
-        data["workspace"] = {}
         if crate == "gpui":
+            data["workspace"] = {}
             data["dependencies"].pop("seahash")
-        (dest / "Cargo.toml").write_text("# Modified for bFile: standalone pinned manifest; see VENDORED.md.\n" + "\n".join(table(data)) + "\n", encoding="utf8")
+        (dest / "Cargo.toml").write_text("# Modified for bFile: explicit pinned manifest; see VENDORED.md.\n" + "\n".join(table(data)) + "\n", encoding="utf8")
         (dest / "LICENSE-APACHE").write_bytes(original("LICENSE-APACHE"))
         (dest / "VENDORED.md").write_text(
             f"# Vendored {crate}\n\nSource: {REPO}, commit `{REV}`, `crates/{crate}`.\n"

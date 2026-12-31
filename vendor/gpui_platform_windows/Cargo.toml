@@ -1,4 +1,4 @@
-# Modified for bFile: standalone pinned manifest; see VENDORED.md.
+# Modified for bFile: explicit pinned manifest; see VENDORED.md.
 
 ["package"]
 "name" = "gpui_platform_windows"
@@ -174,5 +174,3 @@
 ["target"."cfg(target_os = \"windows\")"."dev-dependencies"."windows"]
 "version" = "0.62"
 "features" = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Ole", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging", "Win32_UI_Accessibility"]
-
-["workspace"]

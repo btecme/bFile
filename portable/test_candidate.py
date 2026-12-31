@@ -18,6 +18,8 @@ class Candidate(unittest.TestCase):
 
     def test_two_gpui_patches_are_local(self):
         manifest = tomllib.loads((ROOT / "Cargo.toml").read_text())
+        self.assertIn("vendor/gpui_platform_windows", manifest["workspace"]["members"])
+        self.assertNotIn("vendor/gpui_platform_windows", manifest["workspace"]["exclude"])
         for name in ("gpui", "gpui_platform_windows"):
             expected = {"path": "vendor/" + name}
             self.assertEqual(manifest["patch"]["crates-io"][name], expected)
