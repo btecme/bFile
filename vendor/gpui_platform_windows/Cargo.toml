@@ -1,0 +1,178 @@
+# Modified for bFile: standalone pinned manifest; see VENDORED.md.
+
+["package"]
+"name" = "gpui_platform_windows"
+"version" = "0.3.0"
+"edition" = "2024"
+"publish" = false
+"license" = "Apache-2.0"
+"description" = "The Windows platform backend for GPUI"
+"repository" = "https://github.com/zed-industries/gpui"
+"homepage" = "https://gpui.rs"
+"keywords" = ["gpui", "windows", "win32"]
+"categories" = ["gui", "os::windows-apis"]
+"readme" = "README.md"
+
+["package"."metadata"]
+
+["package"."metadata"."docs"]
+
+["package"."metadata"."docs"."rs"]
+"targets" = ["x86_64-pc-windows-msvc"]
+
+["lints"]
+
+["lints"."cargo"]
+"unused_dependencies" = "allow"
+
+["lints"."rust"]
+"unreachable_pub" = "warn"
+
+["lints"."rust"."unexpected_cfgs"]
+"level" = "allow"
+
+["lints"."clippy"]
+"dbg_macro" = "deny"
+"todo" = "deny"
+"declare_interior_mutable_const" = "deny"
+"redundant_clone" = "deny"
+"disallowed_methods" = "deny"
+"type_complexity" = "allow"
+"let_underscore_future" = "allow"
+"single_range_in_vec_init" = "allow"
+"too_many_arguments" = "allow"
+"large_enum_variant" = "allow"
+"nonminimal_bool" = "allow"
+
+["lints"."clippy"."style"]
+"level" = "allow"
+"priority" = -1
+
+["lib"]
+"path" = "src/gpui_platform_windows.rs"
+"doctest" = false
+
+["features"]
+"default" = ["gpui/default", "d3d11", "windows-manifest"]
+"windows-manifest" = ["dep:embed-resource"]
+"d3d11" = ["dep:gpui_renderer_d3d11"]
+"bench-support" = ["gpui/bench-support", "headless-renderer", "gpui_renderer_d3d11?/bench-support"]
+"test-support" = ["gpui/test-support", "headless-renderer", "gpui_renderer_d3d11?/test-support"]
+"headless-renderer" = ["gpui/headless-renderer", "gpui_renderer_d3d11?/headless-renderer"]
+
+["build-dependencies"]
+
+["build-dependencies"."embed-resource"]
+"version" = "3.0"
+"optional" = true
+
+["target"]
+
+["target"."cfg(target_os = \"windows\")"]
+
+["target"."cfg(target_os = \"windows\")"."dependencies"]
+"skrifa" = "0.50"
+"windows-numerics" = "0.3"
+"zeno" = "0.3.3"
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."accesskit"]
+"version" = "0.25.2"
+"features" = ["enumn"]
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."accesskit_windows"]
+"version" = "0.35"
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."anyhow"]
+"version" = "1.0.86"
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."dunce"]
+"version" = "1.0"
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."futures"]
+"version" = "0.3.34"
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."gpui"]
+"version" = "=0.3.0"
+"default-features" = false
+"git" = "https://github.com/gelenmedya/rf-gpui"
+"rev" = "53f1ec86814bedabd8a926401a0db8a3b95e85cd"
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."gpui_renderer_d3d11"]
+"version" = "=0.3.0"
+"git" = "https://github.com/gelenmedya/rf-gpui"
+"rev" = "53f1ec86814bedabd8a926401a0db8a3b95e85cd"
+"optional" = true
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."gpui_util"]
+"version" = "=0.3.0"
+"git" = "https://github.com/gelenmedya/rf-gpui"
+"rev" = "53f1ec86814bedabd8a926401a0db8a3b95e85cd"
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."itertools"]
+"version" = "0.14.0"
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."log"]
+"version" = "0.4"
+"default-features" = false
+"features" = ["std"]
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."parking_lot"]
+"version" = "0.13.0"
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."rand"]
+"version" = "0.9"
+"default-features" = false
+"features" = ["std", "std_rng", "os_rng"]
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."raw-window-handle"]
+"version" = "0.6"
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."gpui_scheduler"]
+"version" = "=0.3.0"
+"git" = "https://github.com/gelenmedya/rf-gpui"
+"rev" = "53f1ec86814bedabd8a926401a0db8a3b95e85cd"
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."serde_json"]
+"version" = "1.0.144"
+"features" = ["preserve_order", "raw_value"]
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."smallvec"]
+"version" = "1.6"
+"features" = ["union", "const_new"]
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."unicode-bidi"]
+"version" = "0.3.18"
+"default-features" = false
+"features" = ["hardcoded-data"]
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."uuid"]
+"version" = "1.1"
+"features" = ["serde", "v5"]
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."windows"]
+"version" = "0.62"
+"features" = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Ole", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging", "Data_Xml_Dom", "UI_Notifications", "UI_ViewManagement", "Wdk_System_SystemServices", "Win32_Graphics_DirectManipulation", "Win32_Graphics_DirectWrite", "Win32_Graphics_Dwm", "Win32_Graphics_Imaging", "Win32_Media", "Win32_Security_Credentials", "Win32_Storage_Packaging_Appx", "Win32_System_DataExchange", "Win32_System_Diagnostics_Debug", "Win32_System_Memory", "Win32_System_Performance", "Win32_System_StationsAndDesktops", "Win32_System_SystemInformation", "Win32_System_SystemServices", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Input_Ime", "Win32_UI_Input_Pointer"]
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."windows-core"]
+"version" = "0.62"
+
+["target"."cfg(target_os = \"windows\")"."dependencies"."windows-registry"]
+"version" = "0.6.0"
+
+["target"."cfg(target_os = \"windows\")"."dev-dependencies"]
+
+["target"."cfg(target_os = \"windows\")"."dev-dependencies"."gpui_platform_windows"]
+"path" = "."
+"default-features" = false
+"features" = ["windows-manifest"]
+
+["target"."cfg(target_os = \"windows\")"."dev-dependencies"."image"]
+"version" = "0.25.10"
+"default-features" = false
+"features" = ["png"]
+
+["target"."cfg(target_os = \"windows\")"."dev-dependencies"."windows"]
+"version" = "0.62"
+"features" = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Ole", "Win32_System_Threading", "Win32_System_Variant", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging", "Win32_UI_Accessibility"]
+
+["workspace"]

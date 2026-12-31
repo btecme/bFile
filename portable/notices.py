@@ -30,12 +30,7 @@ def supplement(key, pkg, record, checksum, out):
         print(base + item["path"], "SHA256:", item["sha256"], file=out)
         print(pinned(item), file=out)
     if not record["texts"]:
-        # Only the explicitly documented exception may produce a preview.
-        if key != "seahash 4.1.0" or not record["evidence"].startswith("REVIEW:"):
-            raise ValueError("Missing license: " + key)
-        item = record["reference"]
-        print("MIT template only:", item["url"], pinned(item), sep="\n", file=out)
-        print("REVIEW: SeaHash project notice unavailable; hold distribution.", file=sys.stderr)
+        raise ValueError("Missing license: " + key)
 
 
 def local_texts(pkg, root):

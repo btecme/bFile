@@ -1,18 +1,11 @@
 # Windows preview: dependency notices and holds
 
 Do not interpret a successful preview build as distribution approval.
-The locked Windows Cargo metadata includes 673 external packages (including
-build/test dependencies and vendored Velopack), not proof they all link.
+The locked Windows Cargo metadata includes build/test dependencies and vendored code; metadata membership is not proof every package links.
 
 ## Review required by btec main
 
-- **SeaHash 4.1.0:** the [exact revision](https://gitlab.redox-os.org/redox-os/seahash/-/tree/94b632aeac099031c373599313d5b5f0acbbaec0)
-  and published crate both declare MIT in Cargo.toml but neither contains
-  project license text or a copyright statement. The preview records the
-  authors, declaration and a separately labelled SPDX reference template.
-  This is **not** a recovered project notice. Resolve the missing attribution
-  or replace the dependency before distributing. No undeclared license was
-  found among these external packages.
+- **Clipboard dependency replacement:** the candidate uses the standard-library DefaultHasher in two locally patched GPUI crates, pinned to the recorded upstream revision. SeaHash is removed from the lockfile and resolved graph. Private bFile clipboard metadata formats are isolated from upstream hashes; standard clipboard formats remain unchanged. See vendor/gpui/VENDORED.md and vendor/gpui_platform_windows/VENDORED.md. This change still requires the attended clipboard checks in the candidate checklist.
 - **File-level copyleft:** option-ext 0.2.0 and the 13 Symphonia 0.5.5
   packages declare MPL-2.0. DEPENDENCIES.txt includes terms and an exact
   source archive URL for each. Verify source availability to recipients,
@@ -35,15 +28,14 @@ With Python 3.11+ and the locked dependencies cached, run
 root (create target first). Packaging calls the same script from staged
 sources. Set CARGO_NET_OFFLINE=true to prohibit Cargo downloads.
 
-The 39 previously missing entries are keyed by exact name and version in
+The previously missing entries are keyed by exact name and version in
 portable/licenses/sources.json. For 38, pinned texts were retrieved from
 the source repository at the packaged .cargo_vcs_info.json commit or the
 release tags noted above. This includes the previously overlooked LICENCE
 and LICENSES/ paths. Each path was checked against its Git tree blob.
 Identical files share a local copy. The ledger records source revisions,
 crate checksums where available, text SHA256s and source copyright lines.
-The ZIP embeds the texts and provenance in DEPENDENCIES.txt. The remaining
-entry is the explicit SeaHash hold above.
+The ZIP embeds the texts and provenance in DEPENDENCIES.txt. The candidate removes the former SeaHash exception. Notice assembly now fails on every missing project text; a generic SPDX reference never clears a missing notice.
 
 For each update compare Cargo.lock and the package manifest, inspect the
 published source and exact revision (including subdirectories, NOTICE and

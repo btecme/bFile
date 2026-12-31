@@ -1,7 +1,7 @@
 # bFile Windows full-app asset rights ledger
 
 Audit: 2026-12-27; branch `full-app`; source HEAD `57f871facbe1244640f0ea35d77a6c3eba92d1fe`.
-Source/staging audit, not a legal opinion or release clearance. No Windows executable/ZIP was available for byte-level verification in this audit. Revalidate the final archive, linked feature graph and any later changes.
+Source/staging audit, not a legal opinion or release clearance. Historical audit did not byte-verify a Windows ZIP. The candidate replaces the four disputed window controls and must be reverified against its own new CI artifact. Revalidate the final archive, linked feature graph and any later changes.
 
 ## Release boundary and evidence
 
@@ -26,7 +26,7 @@ Retain About attribution. If a binary audit reveals other adapted art, verify it
 ### All 283 SVGs in rf-ui/assets/icons
 
 * 277 match [lucide-static 1.43.0](https://registry.npmjs.org/lucide-static/-/lucide-static-1.43.0.tgz), archive SHA256 13991ec616dc5efcc6302f9ded70e30dd49387d0665ccb26d92a93cff6f515da. Compared canonical XML after stripping whitespace, comments and the root CSS class. Two more, face-grinning.svg and paw-print.svg, match [Lucide source](https://github.com/lucide-icons/lucide/tree/d12716834ef2abe45c351e72f023ab69b6738fe2/icons) byte for byte. Keep combined ISC/MIT terms and copyrights.
-* **Review:** window-close, window-maximize, window-minimize and window-restore SVGs match [GPUI Kit assets](https://github.com/longbridge/gpui-kit/tree/205a0ad6448374b10870cc8ab582d9ca85912375/crates/assets/assets/icons) byte for byte, not Lucide. Introduced in GPUI title-bar change fdca75d5a. Its assets manifest declares Apache-2.0, but its README specifies Apache for code and separate Lucide terms without expressly identifying the retained custom SVGs. Bundle [Longbridge’s Apache notice](https://github.com/longbridge/gpui-kit/blob/205a0ad6448374b10870cc8ab582d9ca85912375/LICENSE-APACHE) as GPUI-Kit-APACHE.txt; btec main should confirm application to these four or replace before release.
+* The four window-close, window-maximize, window-minimize and window-restore SVGs are original bFile geometry, not the former GPUI Kit files. Reproduce with python portable/window_icons.py --write; verify without --write. They use only local path/rectangle primitives, no external assets, fonts or references. They are supplied under the root MIT terms. The other 279 icons retain their existing Lucide/Feather notices.
 
 Primary verification: https://lucide.dev/license (200), matching those ISC/MIT copyright and permission provisions. Retain the FULL combined notice, not only “Lucide ISC”. ISC requires copyright and permission notice in all copies; Feather MIT requires its copyright/permission notice with copies/substantial portions. No mandatory in-UI Lucide link was found in those terms. `build.ps1` already ships this file at `crates/rf-ui/assets/icons/LICENSE-LUCIDE`; preserve that path because the third-party notice links there.
 
@@ -55,7 +55,7 @@ Shaders (e.g. rf-glass/glass.hlsl and generated DXBC) are compiled runtime asset
 
 Already copied by current build.ps1: root LICENSE; current/LICENSE; THIRD-PARTY-NOTICES.md; root InalSans-OFL.txt; root OFL.txt (brand fonts); root unicode-license.txt; crates/rf-ui/assets/icons/LICENSE-LUCIDE; generated DEPENDENCIES.txt (not by itself proof full license texts are included).
 
-Also require the Longbridge notice, InalSans-README.txt and both rights ledgers in the ZIP. The ZIP gate checks the notice paths. No fabricated Icons8 license has been created.
+Also require InalSans-README.txt, both rights ledgers and the two vendored GPUI provenance records in the ZIP. GPUI code keeps its full Apache licence, distinct from the replaced window-control artwork. The ZIP gate checks the notice paths. No fabricated Icons8 license has been created.
 
 ## Asset identity evidence (SHA-256)
 
@@ -81,7 +81,7 @@ These identify reviewed inputs, not proof of ownership. All glyph filenames can 
 - `crates/rf-app/assets/fonts/InalSans-Regular.ttf` — `984af3a96819b1578e928a858c415042b384ea90edc5b0705207eebd81e74735`
 - `crates/rf-app/assets/fonts/InalSans-SemiBold.ttf` — `259aeba3b746fb1aa2d3dbbcabf7de0861b229c477aff66f8d1764229c38b57e`
 
-Lucide-folder SVG count: 283; inventory aggregate SHA-256: `5562fcdebf6373066491bafe5516a46664abad2f3844fbcff017b268d6d8230f`.
+Lucide-folder SVG count: 283; inventory aggregate SHA-256 (sorted filename + space + content SHA256 + newline): `d9066ebdfaf96b2d1db6a947b3e9c4cd713de3fb3b46857d17bd194356a202bf`.
 
 Validation: all ten staged artwork destinations matched their mapped portable originals. Recheck the archive and resources after linking.
 

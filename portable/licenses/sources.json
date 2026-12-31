@@ -418,19 +418,6 @@
     ],
     "subdir": "russh-util"
   },
-  "seahash 4.1.0": {
-    "license": "MIT",
-    "crate_sha256": "1c107b6f4780854c8b126e228ea8869f4d7b71260f962fefb57b996b8959ba6b",
-    "revision": "94b632aeac099031c373599313d5b5f0acbbaec0",
-    "repository": "https://gitlab.redox-os.org/redox-os/seahash",
-    "texts": [],
-    "evidence": "REVIEW: no license text or copyright statement in the 4.1.0 crate or repository archive at this revision. Cargo.toml declares license = \"MIT\"; authors: ticki and Tom Almeida. Do not infer copyright ownership. Standard terms below are a reference only, not a project-supplied notice.",
-    "reference": {
-      "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.26.0/text/MIT.txt",
-      "file": "spdx-MIT-reference.txt",
-      "sha256": "6d7c9e9d7d12c8d3753bdb24417b84819ba4d6c2f025c37948113d86dc81eef9"
-    }
-  },
   "symphonia 0.5.5": {
     "license": "MPL-2.0",
     "crate_sha256": "5773a4c030a19d9bfaa090f49746ff35c75dfddfa700df7a5939d5e076a57039",

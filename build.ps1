@@ -10,6 +10,11 @@ try {
     $name = $brand.NAME
     $target = 'x86_64-pc-windows-msvc'
     python -B portable/test_stage.py
+    python -B portable/test_candidate.py
+    python -B portable/window_icons.py
+    New-Item -ItemType Directory -Force "$PSScriptRoot/target" | Out-Null
+    rustc --edition=2024 --test portable/../vendor/gpui/src/bfile_clipboard_hash.rs -o "$PSScriptRoot/target/bfile-clipboard-hash-tests.exe"
+    & "$PSScriptRoot/target/bfile-clipboard-hash-tests.exe"
     python portable/check_cloud.py
     $src = python portable/stage.py
     $env:CARGO_TARGET_DIR = "$PSScriptRoot/target/cargo"
@@ -24,6 +29,11 @@ try {
         cargo test --locked --target $target -p rf-i18n --test english_only
         cargo test --locked --target $target -p rf-win --lib -- fastrecycle::tests::strict_ an_event_name_that_is_in_use_is_refused_not_shared bfile_safety fastcopy::tests::moves_on_one_volume_rename_and_merge fileops::tests::without_a_shell_a_permanent_delete portable::tests --test-threads=1
         cargo test --locked --target $target -p rf-app --lib -- commander_recycle_stays_strict workspace::commander:: branding::tests:: bfile_caption_keeps_tabs bfile_agenda_time bfile_exclusion_tests upstream_promotions_and_self_updates_stay_disabled saved_shortcuts_keep_their_action_names brand::tests --test-threads=1
+        cargo test --locked --target $target -p gpui_platform_windows --lib clipboard::tests -- --test-threads=1
+        if ($env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+            $env:GPUI_TEST_RUNNER = 'github-hosted'
+            cargo test --locked --target $target -p gpui_platform_windows --lib clipboard::tests::isolated_clipboard_round_trips -- --ignored --exact --test-threads=1
+        }
         cargo build --locked --release --target $target @packages
         New-Item -ItemType Directory -Force "$stage/current",$out | Out-Null
         $map = [ordered]@{
@@ -54,7 +64,11 @@ try {
         Copy-Item "$PSScriptRoot/crates/rf-win/src/bfile_fastcopy_tests.rs","$PSScriptRoot/crates/rf-win/src/bfile_fileops_tests.rs" "$stage/crates/rf-win/src/"
         Copy-Item crates/rf-ui/assets/icons/LICENSE-LUCIDE "$stage/crates/rf-ui/assets/icons/"
         Copy-Item crates/rf-app/assets/fonts/*OFL.txt,crates/rf-app/assets/emoji/unicode-license.txt "$stage/"
-        Copy-Item crates/rf-app/assets/fonts/InalSans-README.txt,"$PSScriptRoot/portable/asset-notices/GPUI-Kit-APACHE.txt" "$stage/"
+        Copy-Item crates/rf-app/assets/fonts/InalSans-README.txt "$stage/"
+        Copy-Item "$PSScriptRoot/vendor/gpui/VENDORED.md" "$stage/docs/GPUI-VENDORED.md"
+        Copy-Item "$PSScriptRoot/vendor/gpui_platform_windows/VENDORED.md" "$stage/docs/GPUI-WINDOWS-VENDORED.md"
+        Copy-Item "$PSScriptRoot/docs/WINDOWS-CANDIDATE-CHECKLIST.md" "$stage/docs/"
+        Copy-Item "$PSScriptRoot/vendor/gpui/LICENSE-APACHE" "$stage/GPUI-APACHE.txt"
         python "$PSScriptRoot/portable/notices.py" "$stage/DEPENDENCIES.txt"
         $record = [ordered]@{product=$name; publisher=$brand.PUBLISHER; commit=$rev; upstream=(Get-Content "$PSScriptRoot/portable/base.txt" -Raw).Trim(); target=$target; rustc=(rustc -V); cargo=(cargo -V); timeUtc=[DateTime]::UtcNow.ToString('o'); lockSha256=(Get-FileHash Cargo.lock).Hash; binaries=$hashes; tests='selected noninteractive gates only'; signed=$false}
         $record | ConvertTo-Json -Depth 4 | Set-Content "$stage/build.json"
@@ -68,7 +82,7 @@ try {
             foreach ($file in @($map.Values) + @('.portable','build.json','LICENSE','DEPENDENCIES.txt','THIRD-PARTY-NOTICES.md',
                 'README.md',"portable/$($brand.PNG)",'docs/BFILE-AUDIT.md','docs/DECISIONS.md',
                 'crates/rf-win/src/bfile_fastcopy_tests.rs','crates/rf-win/src/bfile_fileops_tests.rs',
-                'GPUI-Kit-APACHE.txt','InalSans-OFL.txt','JetBrainsMono-OFL.txt','OFL.txt','InalSans-README.txt','unicode-license.txt',
+                'GPUI-APACHE.txt','docs/GPUI-VENDORED.md','docs/GPUI-WINDOWS-VENDORED.md','docs/WINDOWS-CANDIDATE-CHECKLIST.md','InalSans-OFL.txt','JetBrainsMono-OFL.txt','OFL.txt','InalSans-README.txt','unicode-license.txt',
                 'crates/rf-ui/assets/icons/LICENSE-LUCIDE','docs/ASSET-RIGHTS.md','docs/DEPENDENCY-RIGHTS.md')) {
                 if ($entries -cnotcontains $file) { throw "Missing: $file" }
             }
