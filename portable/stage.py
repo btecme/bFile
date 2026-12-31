@@ -142,13 +142,17 @@ def rust(path, source):
     return lexer.sub(edit, source)
 
 
+def source_file(rel):
+    return bool(rel) and ("/" not in rel or rel.startswith(("crates/", "vendor/", "tools/", ".cargo/", "assets/fonts/")))
+
+
 def stage():
     (ROOT / "target").mkdir(exist_ok=True)
     dest = Path(tempfile.mkdtemp(prefix="bf-", dir=ROOT / "target"))
     files = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
     changed = {}
     for rel in files:
-        if not rel or ("/" in rel and not rel.startswith(("crates/", "vendor/", "tools/", ".cargo/"))):
+        if not source_file(rel):
             continue
         path = dest / rel
         path.parent.mkdir(parents=True, exist_ok=True)

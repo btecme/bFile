@@ -1,5 +1,6 @@
 """Reproduce the two source-only GPUI forks from an existing pinned checkout."""
 import copy
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -87,10 +88,25 @@ def prepare(up):
             f"# Vendored {crate}\n\nSource: {REPO}, commit `{REV}`, `crates/{crate}`.\n"
             "Licence: Apache-2.0; unchanged full text in LICENSE-APACHE.\n\n"
             "Workspace inheritance is expanded by portable/prepare_gpui_vendor.py. Sibling crates stay pinned to that revision; no dependency upgrade is intended.\n\n"
+            "Source-only test/example fonts in assets/fonts are pinned in portable/gpui-test-assets.json with their original OFL notices. They are not copied into the portable runtime bundle.\n\n"
             + ("bFile changes: std DefaultHasher replaces SeaHash in clipboard change detection. See src/bfile_clipboard_hash.rs.\n"
                if crate == "gpui" else
                "bFile changes: private Windows clipboard text-hash and metadata formats use a bFile/std-v1 namespace, isolating upstream SeaHash metadata. Standard text/image/file formats are unchanged.\n"),
             encoding="utf8")
+    fixtures = json.loads((Path(__file__).parent / "gpui-test-assets.json").read_text())
+    if fixtures["revision"] != REV:
+        raise ValueError("Unexpected font-fixture source revision")
+    for name, digest in fixtures["files"].items():
+        if not name.startswith("assets/fonts/") or ".." in Path(name).parts:
+            raise ValueError("Unexpected fixture path")
+        data = original(name)
+        if hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError("Font fixture differs from pinned source")
+        dest = ROOT / name
+        if dest.exists():
+            raise ValueError("Refuse to overwrite an existing fixture")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
     patch = ROOT / "portable/gpui-clipboard.patch"
     subprocess.run(["git", "apply", "--unidiff-zero", "--check", str(patch)], cwd=ROOT, check=True)
     subprocess.run(["git", "apply", "--unidiff-zero", str(patch)], cwd=ROOT, check=True)

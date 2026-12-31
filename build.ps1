@@ -87,6 +87,7 @@ try {
                 if ($entries -cnotcontains $file) { throw "Missing: $file" }
             }
             if ($entries -match '(?i)(^|/)(Update|rclone|rustyfiles|directlook)\.exe$') { throw 'Unexpected binary' }
+            if ($entries -match '(?i)(^|/)assets/fonts/(lilex|ibm-plex-sans)/') { throw 'Test font fixtures must not enter the runtime bundle' }
         } finally { $z.Dispose() }
         Copy-Item $tmp "$out/$zip" -Force
         "$((Get-FileHash $tmp).Hash)  $zip" | Set-Content "$out/$zip.sha256" -Encoding ascii

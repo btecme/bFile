@@ -10,6 +10,12 @@ class RustLiterals(unittest.TestCase):
     def rename(self, value):
         return stage.rust(Path("test.rs"), value)
 
+    def test_source_font_fixtures_are_staged_narrowly(self):
+        self.assertTrue(stage.source_file("assets/fonts/lilex/Lilex-Regular.ttf"))
+        self.assertTrue(stage.source_file("assets/fonts/ibm-plex-sans/license.txt"))
+        self.assertFalse(stage.source_file("assets/unrelated/private.txt"))
+        self.assertFalse(stage.source_file("notes/private.txt"))
+
     def test_event_paths(self):
         for prefix in ("r", "br", "cr", "r##"):
             suffix = "#" * prefix.count("#")

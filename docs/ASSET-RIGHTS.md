@@ -51,6 +51,10 @@ Shaders (e.g. rf-glass/glass.hlsl and generated DXBC) are compiled runtime asset
 
 693-package metadata and sampled include scans do NOT prove all dependency generated tables/resources or native DLL/PE resources cleared. Complete the Windows target-specific license/notice audit and verify release ZIP contents; this asset audit is not a substitute. Avoid shipping tests/examples/source asset trees merely because stage.py copies them for compilation.
 
+## Vendored source-only test fonts
+
+The candidate source contains eight unmodified GPUI test/example font fixtures from rf-gpui commit 53f1ec86814bedabd8a926401a0db8a3b95e85cd under assets/fonts: four Lilex and four IBM Plex Sans faces. portable/gpui-test-assets.json pins every file and both original OFL notices. These satisfy literal includes when the vendored Windows clipboard test library compiles; they are not application UI fonts or loose runtime payload. Stage the tracked fixtures with the source, retain their OFL notices in source copies, and exclude this fixture directory from the portable bundle. The ordinary app font notices above are unchanged.
+
 ## Shipment checklist
 
 Already copied by current build.ps1: root LICENSE; current/LICENSE; THIRD-PARTY-NOTICES.md; root InalSans-OFL.txt; root OFL.txt (brand fonts); root unicode-license.txt; crates/rf-ui/assets/icons/LICENSE-LUCIDE; generated DEPENDENCIES.txt (not by itself proof full license texts are included).

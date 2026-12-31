@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib
 import importlib.util
 import json
+import re
 import tomllib
 import unittest
 import xml.etree.ElementTree as ET
@@ -68,6 +69,22 @@ class Candidate(unittest.TestCase):
         self.assertIn("text.hash(&mut hasher)", source)
         root = (ROOT / "vendor/gpui/src/gpui.rs").read_text()
         self.assertIn("#[macro_use]\nmod action;", root)
+
+    def test_pinned_gpui_test_font_fixtures(self):
+        manifest = json.loads((ROOT / "portable/gpui-test-assets.json").read_text())
+        self.assertEqual(manifest["revision"], "53f1ec86814bedabd8a926401a0db8a3b95e85cd")
+        for rel, digest in manifest["files"].items():
+            self.assertTrue(rel.startswith("assets/fonts/"))
+            self.assertEqual(hashlib.sha256((ROOT / rel).read_bytes()).hexdigest(), digest, rel)
+        for rel in ("assets/fonts/lilex/OFL.txt", "assets/fonts/ibm-plex-sans/license.txt"):
+            self.assertIn("SIL OPEN FONT LICENSE", (ROOT / rel).read_text())
+
+    def test_vendored_literal_include_paths_exist(self):
+        for crate in ("gpui", "gpui_platform_windows"):
+            for path in (ROOT / "vendor" / crate).rglob("*.rs"):
+                for match in re.finditer(r'include_(?:bytes|str)!\s*\(\s*"([^"\n]+)"', path.read_text()):
+                    target = (path.parent / match.group(1)).resolve()
+                    self.assertTrue(target.is_file(), str(path.relative_to(ROOT)) + ": " + match.group(1))
 
     def test_readme_uses_package_provenance(self):
         readme = (ROOT / "README.md").read_text()
