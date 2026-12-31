@@ -53,7 +53,7 @@ def prepare(up):
             p = dest / rel
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_bytes(original(name))
-        data = tomllib.loads((dest / "Cargo.toml").read_text())
+        data = tomllib.loads((dest / "Cargo.toml").read_text(encoding="utf8"))
         for key, item in list(data["package"].items()):
             if isinstance(item, dict) and item.get("workspace") is True:
                 data["package"][key] = workspace["package"][key]
@@ -93,7 +93,7 @@ def prepare(up):
                if crate == "gpui" else
                "bFile changes: private Windows clipboard text-hash and metadata formats use a bFile/std-v1 namespace, isolating upstream SeaHash metadata. Standard text/image/file formats are unchanged.\n"),
             encoding="utf8")
-    fixtures = json.loads((Path(__file__).parent / "gpui-test-assets.json").read_text())
+    fixtures = json.loads((Path(__file__).parent / "gpui-test-assets.json").read_text(encoding="utf8"))
     if fixtures["revision"] != REV:
         raise ValueError("Unexpected font-fixture source revision")
     for name, digest in fixtures["files"].items():
